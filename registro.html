@@ -25,7 +25,6 @@
 <body class="bg-tikoBg text-slate-800 min-h-screen flex flex-col justify-between p-4 font-sans antialiased">
 
     <main class="max-w-md w-full mx-auto my-auto">
-        <!-- Logotipo completo TIKO sobre tarjeta limpia -->
         <div class="text-center mb-5">
             <img src="./assets/tiko-logo-completo.png"
                  alt="TIKO - Tu asistencia, en orden"
@@ -36,13 +35,11 @@
             </p>
         </div>
 
-        <!-- Estado de carga inicial -->
         <div id="estado-cargando" class="bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm">
             <div class="w-10 h-10 border-4 border-tikoCyan border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
             <p class="text-sm font-medium text-slate-600">Validando enlace de invitación...</p>
         </div>
 
-        <!-- Estado de error de invitación -->
         <div id="estado-error" class="hidden bg-white border-2 border-rose-200 rounded-2xl p-6 text-center shadow-sm">
             <h2 class="text-lg font-bold text-rose-600">Enlace no disponible</h2>
             <p id="mensaje-error" class="text-sm text-slate-600 mt-2">
@@ -53,7 +50,6 @@
             </a>
         </div>
 
-        <!-- Ficha del trabajador y botón de activación -->
         <div id="estado-listo" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-md space-y-5">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -81,10 +77,6 @@
                 </div>
             </div>
 
-            <div class="bg-sky-50 border border-sky-100 rounded-xl p-3 text-xs text-tikoNavy leading-relaxed">
-                <strong>Privacidad garantizada:</strong> tu ubicación GPS solo se consulta en el segundo exacto en que marcas asistencia.
-            </div>
-
             <div id="alerta-proceso" class="hidden rounded-xl p-3 text-xs font-semibold"></div>
 
             <button id="btn-vincular" type="button"
@@ -99,8 +91,7 @@
     </footer>
 
     <script type="module">
-        import { supabase, guardarPerfilOperativo } from './js/config.js';
-        import { registrarHuellaDispositivo } from './js/crypto-auth.js';
+        import { supabase } from './js/config.js';
 
         const params = new URLSearchParams(window.location.search);
         const token = params.get('token');
@@ -129,32 +120,45 @@
             elAlerta.classList.remove('hidden');
         }
 
+        function bufferToBase64url(buffer) {
+            const bytes = new Uint8Array(buffer);
+            let binary = '';
+            for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
         async function iniciarValidacion() {
-            if (!token) {
-                mostrarError('Falta el código de invitación en el enlace. Pídelo nuevamente por WhatsApp.');
-                return;
+            try {
+                if (!token) {
+                    mostrarError('Falta el código de invitación en el enlace. Pídelo nuevamente por WhatsApp.');
+                    return;
+                }
+
+                const { data, error } = await supabase.rpc('rpc_validar_invitacion', { p_token: token });
+
+                if (error || !data) {
+                    mostrarError(error?.message || 'Enlace inválido o ya utilizado.');
+                    return;
+                }
+
+                datosInvitacion = data;
+
+                document.getElementById('lbl-empresa').textContent = data.empresa_nombre;
+                document.getElementById('lbl-empleado').textContent = data.nombre_completo;
+                document.getElementById('lbl-horario').textContent =
+                    `${data.hora_entrada?.slice(0, 5)} a ${data.hora_salida?.slice(0, 5)}`;
+                document.getElementById('lbl-modalidad').textContent =
+                    data.modalidad_trabajo === 'RUTA'
+                        ? 'En Ruta / Campo'
+                        : `Sucursal (${data.sucursal_nombre || 'Fija'})`;
+
+                elCargando.classList.add('hidden');
+                elListo.classList.remove('hidden');
+            } catch (err) {
+                mostrarError('Error de conexión al validar el enlace: ' + (err.message || err));
             }
-
-            const { data, error } = await supabase.rpc('rpc_validar_invitacion', { p_token: token });
-
-            if (error || !data) {
-                mostrarError(error?.message || 'Enlace inválido o ya utilizado.');
-                return;
-            }
-
-            datosInvitacion = data;
-
-            document.getElementById('lbl-empresa').textContent = data.empresa_nombre;
-            document.getElementById('lbl-empleado').textContent = data.nombre_completo;
-            document.getElementById('lbl-horario').textContent =
-                `${data.hora_entrada?.slice(0, 5)} a ${data.hora_salida?.slice(0, 5)}`;
-            document.getElementById('lbl-modalidad').textContent =
-                data.modalidad_trabajo === 'RUTA'
-                    ? 'En Ruta / Campo'
-                    : `Sucursal (${data.sucursal_nombre || 'Fija'})`;
-
-            elCargando.classList.add('hidden');
-            elListo.classList.remove('hidden');
         }
 
         btnVincular.addEventListener('click', async () => {
@@ -165,27 +169,86 @@
             elAlerta.classList.add('hidden');
 
             try {
-                const credencial = await registrarHuellaDispositivo({
-                    empleadoId: datosInvitacion.empleado_id,
-                    nombreCompleto: datosInvitacion.nombre_completo,
-                    empresaNombre: datosInvitacion.empresa_nombre
+                if (!window.PublicKeyCredential) {
+                    throw new Error('Este navegador no soporta validación biométrica. Ábrelo en Chrome o Safari.');
+                }
+
+                const credential = await navigator.credentials.create({
+                    publicKey: {
+                        challenge: crypto.getRandomValues(new Uint8Array(32)),
+                        rp: {
+                            name: datosInvitacion.empresa_nombre || 'TIKO Asistencia',
+                            id: window.location.hostname
+                        },
+                        user: {
+                            id: new TextEncoder().encode(datosInvitacion.empleado_id),
+                            name: `${datosInvitacion.empleado_id}@tiko.local`,
+                            displayName: datosInvitacion.nombre_completo
+                        },
+                        pubKeyCredParams: [
+                            { alg: -7, type: 'public-key' },
+                            { alg: -257, type: 'public-key' }
+                        ],
+                        authenticatorSelection: {
+                            authenticatorAttachment: 'platform',
+                            userVerification: 'required',
+                            residentKey: 'preferred'
+                        },
+                        timeout: 60000,
+                        attestation: 'none'
+                    }
                 });
+
+                if (!credential) {
+                    throw new Error('No se completó la lectura biométrica.');
+                }
+
+                const credentialId = bufferToBase64url(credential.rawId);
+                const pubBuf = typeof credential.response.getPublicKey === 'function'
+                    ? credential.response.getPublicKey()
+                    : credential.response.attestationObject;
+                const publicKey = bufferToBase64url(pubBuf);
+                const dispositivoInfo = `${navigator.platform || 'Móvil'} | ${navigator.userAgent.slice(0, 120)}`;
 
                 const { error } = await supabase.rpc('rpc_registrar_credencial_empleado', {
                     p_token: token,
-                    p_credential_id: credencial.credentialId,
-                    p_public_key: credencial.publicKey,
-                    p_dispositivo_info: credencial.dispositivoInfo
+                    p_credential_id: credentialId,
+                    p_public_key: publicKey,
+                    p_dispositivo_info: dispositivoInfo
                 });
 
                 if (error) throw new Error(error.message);
 
-                guardarPerfilOperativo(datosInvitacion);
+                localStorage.setItem('quetza_credential_id', credentialId);
+                localStorage.setItem('quetza_empleado_id', datosInvitacion.empleado_id);
+                localStorage.setItem('quetza_empleado_nombre', datosInvitacion.nombre_completo);
+                localStorage.setItem('quetza_empresa_nombre', datosInvitacion.empresa_nombre || '');
+                localStorage.setItem('quetza_perfil_operativo_v1', JSON.stringify({
+                    empleado_id: datosInvitacion.empleado_id,
+                    empresa_id: datosInvitacion.empresa_id,
+                    nombre_completo: datosInvitacion.nombre_completo,
+                    empresa_nombre: datosInvitacion.empresa_nombre,
+                    modalidad_trabajo: datosInvitacion.modalidad_trabajo || 'FIJO',
+                    turno: {
+                        nombre: datosInvitacion.turno_nombre || 'Turno General',
+                        hora_entrada: datosInvitacion.hora_entrada || '09:00:00',
+                        hora_salida: datosInvitacion.hora_salida || '18:00:00',
+                        tolerancia_minutos: Number(datosInvitacion.tolerancia_minutos ?? 10),
+                        requiere_comida: Boolean(datosInvitacion.requiere_comida ?? true)
+                    },
+                    sucursal: {
+                        nombre: datosInvitacion.sucursal_nombre || 'Matriz',
+                        latitud: datosInvitacion.latitud != null ? Number(datosInvitacion.latitud) : null,
+                        longitud: datosInvitacion.longitud != null ? Number(datosInvitacion.longitud) : null,
+                        radio_metros: Number(datosInvitacion.radio_metros || 40),
+                        permite_ruta: Boolean(datosInvitacion.permite_ruta)
+                    }
+                }));
 
                 mostrarAlertaProceso('¡Listo! Tu teléfono quedó vinculado con TIKO. Abriendo...', false);
                 setTimeout(() => {
                     window.location.replace('./index.html');
-                }, 1100);
+                }, 1000);
             } catch (err) {
                 mostrarAlertaProceso(err.message || 'No se pudo completar el registro.');
                 btnVincular.disabled = false;

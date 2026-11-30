@@ -1,0 +1,26 @@
+{
+  "name": "TIKO - Tu asistencia, en orden",
+  "short_name": "TIKO",
+  "description": "Control de asistencia biométrico y GPS en la nube para PyMEs.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F7FA",
+  "theme_color": "#052855",
+  "lang": "es-MX",
+  "icons": [
+    {
+      "src": "./assets/tiko-mascota.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/tiko-mascota.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
