@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#052855" />
-    <title>TIKO | Tu asistencia en orden</title>
+    <title>TIKO | Checador de Asistencia</title>
     <link rel="icon" type="image/png" href="./assets/tiko-mascota.png" />
     <link rel="manifest" href="./manifest.json" />
     <script src="https://cdn.tailwindcss.com"></script>
@@ -39,21 +39,21 @@
     <header class="bg-tikoNavy text-white px-4 py-3 shadow-md">
         <div class="max-w-md w-full mx-auto flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-                <div class="bg-white rounded-xl p-1 shadow-sm">
-                    <img src="./assets/tiko-mascota.png" alt="Mascota TIKO" class="w-9 h-9 object-contain mascota-viva" />
+                <div class="bg-white rounded-xl w-11 h-11 p-1 shadow-sm flex items-center justify-center shrink-0">
+                    <img src="./assets/tiko-mascota.png" alt="Mascota TIKO" class="w-full h-full object-contain mascota-viva" />
                 </div>
                 <div>
                     <div class="flex items-center gap-1.5">
                         <span class="text-base font-black tracking-tight text-white">TIKO</span>
                         <span class="w-1.5 h-1.5 rounded-full bg-tikoCyan"></span>
                     </div>
-                    <p id="hdr-empresa" class="text-[11px] text-sky-200 truncate max-w-[160px]">Cargando negocio...</p>
+                    <p id="hdr-empresa" class="text-[11px] text-sky-200 truncate max-w-[170px]">Tu asistencia, en orden</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-1.5">
                 <span id="badge-pendientes" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-tikoOrange text-tikoNavy">
-                    0 pendientes
+                    0 por subir
                 </span>
                 <span id="badge-red" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-tikoCyan/20 text-tikoCyan border border-tikoCyan/40">
                     En línea
@@ -65,12 +65,17 @@
     <main class="max-w-md w-full mx-auto my-auto p-4 space-y-4">
 
         <!-- Pantalla si el teléfono aún no está vinculado -->
-        <section id="vista-sin-vincular" class="hidden bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm space-y-3">
+        <section id="vista-sin-vincular" class="hidden bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm space-y-4">
             <img src="./assets/tiko-logo-completo.png" alt="TIKO" class="h-20 mx-auto object-contain" />
             <h1 class="text-lg font-extrabold text-tikoNavy">Teléfono sin vincular</h1>
             <p class="text-xs text-slate-500 leading-relaxed">
                 Abre el enlace de invitación que te envió tu empresa por WhatsApp para activar este dispositivo.
             </p>
+            <div class="pt-2 border-t border-slate-100">
+                <a href="./admin.html" class="inline-block text-xs font-bold text-tikoCyan hover:underline">
+                    ¿Eres dueño o administrador? Entra aquí al panel
+                </a>
+            </div>
         </section>
 
         <!-- Vista principal del trabajador -->
@@ -81,7 +86,7 @@
                 <p id="lbl-trabajador" class="text-base font-extrabold text-tikoNavy">-</p>
                 <p id="lbl-turno-info" class="text-xs font-medium text-slate-500 mt-0.5">-</p>
 
-                <div class="my-4 py-2 bg-tikoBg rounded-2xl border border-slate-100">
+                <div class="my-4 py-2.5 bg-tikoBg rounded-2xl border border-slate-100">
                     <div id="reloj-vivo" class="text-4xl font-black tracking-tight text-tikoNavy tabular-nums">
                         00:00:00
                     </div>
@@ -97,7 +102,7 @@
                 </div>
             </div>
 
-            <!-- Caja condicional 1: Retardo fuera de tolerancia (Naranja Energía TIKO) -->
+            <!-- Caja condicional 1: Retardo fuera de tolerancia -->
             <div id="caja-retardo" class="hidden bg-amber-50 border-2 border-tikoOrange/60 rounded-2xl p-4 space-y-3">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Entrada fuera de tolerancia</span>
@@ -121,7 +126,7 @@
                 </div>
             </div>
 
-            <!-- Caja condicional 2: Tiempo excedente al salir (Horas extra) -->
+            <!-- Caja condicional 2: Tiempo excedente al salir -->
             <div id="caja-extra" class="hidden bg-sky-50 border-2 border-tikoCyan/50 rounded-2xl p-4 space-y-3">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-tikoNavy">Tiempo posterior al turno</span>
@@ -160,7 +165,7 @@
                 MARCAR ENTRADA
             </button>
 
-            <!-- Selector rápido por si necesita marcar otro evento distinto al sugerido -->
+            <!-- Selector rápido por si necesita marcar otro evento -->
             <div class="flex items-center justify-center gap-2 pt-1">
                 <span class="text-xs text-slate-500">¿Otro movimiento?</span>
                 <select id="select-evento-manual"
@@ -172,7 +177,7 @@
                 </select>
             </div>
 
-            <!-- Comprobante digital con Mascota TIKO haciendo pulgar arriba -->
+            <!-- Comprobante digital con Mascota TIKO -->
             <div id="tarjeta-comprobante" class="hidden bg-white border-2 border-tikoCyan rounded-2xl p-4 shadow-md flex items-center gap-3.5">
                 <img src="./assets/tiko-mascota.png" alt="Confirmado por TIKO" class="w-14 h-14 object-contain shrink-0" />
                 <div class="min-w-0 flex-1 space-y-1 text-xs">
@@ -192,6 +197,477 @@
         TIKO • Tu asistencia, en orden • GPS puntual sin rastreo
     </footer>
 
-    <script type="module" src="./js/worker-ui.js"></script>
+    <script type="module">
+        import { supabase } from './js/config.js';
+
+        const ETIQUETAS_BOTON = {
+            ENTRADA: 'MARCAR ENTRADA',
+            SALIDA_COMIDA: 'SALIR A COMER',
+            REGRESO_COMIDA: 'REGRESAR DE COMIDA',
+            SALIDA: 'MARCAR SALIDA'
+        };
+
+        const COLORES_BOTON = {
+            ENTRADA: 'bg-tikoCyan hover:brightness-105 text-tikoNavy shadow-tikoCyan/30',
+            SALIDA_COMIDA: 'bg-tikoOrange hover:brightness-105 text-tikoNavy shadow-tikoOrange/30',
+            REGRESO_COMIDA: 'bg-tikoNavy hover:opacity-95 text-white shadow-tikoNavy/25',
+            SALIDA: 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-500/25'
+        };
+
+        const DB_NAME = 'quetza_asistencia_offline_db';
+        const STORE_NAME = 'cola_checadas';
+        const CLOCK_ANCHOR_KEY = 'quetza_clock_anchor_v1';
+        const JORNADA_KEY = 'quetza_jornada_actual_v1';
+
+        let credentialId = null;
+        let perfil = null;
+        let eventoSeleccionado = 'ENTRADA';
+
+        function bufferToBase64url(buffer) {
+            const bytes = new Uint8Array(buffer);
+            let binary = '';
+            for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function base64urlToBuffer(base64url) {
+            const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
+            const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+            const binary = atob(padded);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes.buffer;
+        }
+
+        function sincronizarAnclaTiempo(serverIso) {
+            if (!serverIso) return;
+            const serverMs = new Date(serverIso).getTime();
+            if (Number.isNaN(serverMs)) return;
+            localStorage.setItem(CLOCK_ANCHOR_KEY, JSON.stringify({
+                serverMs,
+                perfMs: performance.now(),
+                maxTiempoVistoMs: serverMs
+            }));
+        }
+
+        function obtenerMarcaTiempoConfiable() {
+            const ahoraWallMs = Date.now();
+            const ahoraPerfMs = performance.now();
+            let tiempoMs = ahoraWallMs;
+
+            try {
+                const raw = localStorage.getItem(CLOCK_ANCHOR_KEY);
+                if (raw) {
+                    const ancla = JSON.parse(raw);
+                    if (ahoraPerfMs >= ancla.perfMs) {
+                        const estimado = ancla.serverMs + (ahoraPerfMs - ancla.perfMs);
+                        if (Math.abs(ahoraWallMs - estimado) > 30000) tiempoMs = estimado;
+                    } else if (ahoraWallMs + 15000 < ancla.maxTiempoVistoMs) {
+                        tiempoMs = ancla.maxTiempoVistoMs;
+                    }
+                    ancla.maxTiempoVistoMs = Math.max(ancla.maxTiempoVistoMs || 0, tiempoMs);
+                    localStorage.setItem(CLOCK_ANCHOR_KEY, JSON.stringify(ancla));
+                }
+            } catch (_) {}
+
+            return {
+                isoDispositivo: new Date(tiempoMs).toISOString(),
+                esOffline: !navigator.onLine
+            };
+        }
+
+        function abrirDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = e => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME, { keyPath: 'idLocal', autoIncrement: true });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function encolarOffline(payload) {
+            const db = await abrirDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const req = tx.objectStore(STORE_NAME).add({
+                    payload: { ...payload, p_es_offline: true },
+                    creadoEn: new Date().toISOString()
+                });
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function sincronizarPendientes() {
+            const db = await abrirDB();
+            const items = await new Promise(resolve => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => resolve([]);
+            });
+
+            let restantes = items.length;
+            if (navigator.onLine && items.length > 0) {
+                for (const item of items) {
+                    const { data, error } = await supabase.rpc('rpc_registrar_checada', item.payload);
+                    if (!error) {
+                        if (data?.fecha_hora_servidor) sincronizarAnclaTiempo(data.fecha_hora_servidor);
+                        await new Promise(res => {
+                            const tx = db.transaction(STORE_NAME, 'readwrite');
+                            tx.objectStore(STORE_NAME).delete(item.idLocal);
+                            tx.oncomplete = res;
+                        });
+                        restantes--;
+                    }
+                }
+            }
+
+            const badge = document.getElementById('badge-pendientes');
+            if (restantes > 0) {
+                badge.textContent = `${restantes} por subir`;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function distanciaMetros(lat1, lon1, lat2, lon2) {
+            const rad = g => (g * Math.PI) / 180;
+            const dLat = rad(lat2 - lat1);
+            const dLon = rad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+            return Number((6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2));
+        }
+
+        function capturarGPS() {
+            return new Promise((resolve, reject) => {
+                if (!('geolocation' in navigator)) {
+                    reject(new Error('Este teléfono no tiene GPS disponible.'));
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    pos => resolve({
+                        latitud: Number(pos.coords.latitude.toFixed(7)),
+                        longitud: Number(pos.coords.longitude.toFixed(7)),
+                        precisionMetros: Number(pos.coords.accuracy.toFixed(2))
+                    }),
+                    err => reject(new Error(
+                        err.code === 1
+                            ? 'Activa el permiso de ubicación en tu navegador para checar.'
+                            : 'No se pudo obtener señal GPS. Acércate a una zona abierta.'
+                    )),
+                    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+                );
+            });
+        }
+
+        function hoyClave() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function obtenerJornada() {
+            try {
+                const raw = localStorage.getItem(JORNADA_KEY);
+                const parsed = raw ? JSON.parse(raw) : null;
+                if (parsed && parsed.fecha === hoyClave()) return parsed;
+            } catch (_) {}
+            return { fecha: hoyClave(), eventos: {} };
+        }
+
+        function guardarEventoHoy(tipo, horaTexto) {
+            const j = obtenerJornada();
+            j.eventos[tipo] = horaTexto;
+            localStorage.setItem(JORNADA_KEY, JSON.stringify(j));
+            renderizarProgreso();
+        }
+
+        function renderizarProgreso() {
+            const { eventos } = obtenerJornada();
+            ['ENTRADA', 'SALIDA_COMIDA', 'REGRESO_COMIDA', 'SALIDA'].forEach(tipo => {
+                const el = document.getElementById(`step-${tipo}`);
+                if (el && eventos[tipo]) {
+                    el.className = 'p-2 rounded-xl bg-tikoCyan/15 text-tikoNavy font-extrabold border border-tikoCyan/40';
+                    el.textContent = eventos[tipo];
+                }
+            });
+        }
+
+        function sugerirSiguiente() {
+            const { eventos } = obtenerJornada();
+            const usaComida = perfil?.turno?.requiere_comida ?? true;
+            if (!eventos.ENTRADA) return 'ENTRADA';
+            if (usaComida && !eventos.SALIDA_COMIDA) return 'SALIDA_COMIDA';
+            if (usaComida && !eventos.REGRESO_COMIDA) return 'REGRESO_COMIDA';
+            return 'SALIDA';
+        }
+
+        function calcularTiempos() {
+            const ahora = new Date();
+            const minActual = ahora.getHours() * 60 + ahora.getMinutes();
+            const [eh = 9, em = 0] = (perfil.turno?.hora_entrada || '09:00').split(':').map(Number);
+            const [sh = 18, sm = 0] = (perfil.turno?.hora_salida || '18:00').split(':').map(Number);
+            const tolerancia = Number(perfil.turno?.tolerancia_minutos ?? 10);
+
+            const minEntrada = eh * 60 + em;
+            const minSalida = sh * 60 + sm;
+
+            const minutosRetardo = (eventoSeleccionado === 'ENTRADA' && minActual > minEntrada + tolerancia)
+                ? (minActual - minEntrada) : 0;
+            const minutosExcedentes = (eventoSeleccionado === 'SALIDA' && minActual > minSalida)
+                ? (minActual - minSalida) : 0;
+
+            return { minutosRetardo, minutosExcedentes };
+        }
+
+        function seleccionarEvento(tipo) {
+            eventoSeleccionado = tipo;
+            const btn = document.getElementById('btn-checar-principal');
+            btn.textContent = ETIQUETAS_BOTON[tipo];
+            btn.className = `w-full min-h-[68px] py-4 px-6 rounded-2xl font-black text-lg transition shadow-lg active:scale-[0.99] ${COLORES_BOTON[tipo]}`;
+            document.getElementById('select-evento-manual').value = tipo;
+
+            const { minutosRetardo, minutosExcedentes } = calcularTiempos();
+            const cajaRetardo = document.getElementById('caja-retardo');
+            const cajaExtra = document.getElementById('caja-extra');
+
+            if (minutosRetardo > 0) {
+                document.getElementById('badge-minutos-retardo').textContent = `+${minutosRetardo} min`;
+                cajaRetardo.classList.remove('hidden');
+            } else {
+                cajaRetardo.classList.add('hidden');
+            }
+
+            if (minutosExcedentes >= 15) {
+                document.getElementById('badge-minutos-extra').textContent = `+${minutosExcedentes} min`;
+                cajaExtra.classList.remove('hidden');
+            } else {
+                cajaExtra.classList.add('hidden');
+            }
+
+            if (perfil.modalidad_trabajo === 'RUTA') {
+                document.getElementById('caja-ruta').classList.remove('hidden');
+            }
+        }
+
+        function mostrarAlerta(texto, esError = true) {
+            const el = document.getElementById('alerta-checador');
+            el.textContent = texto;
+            el.className = esError
+                ? 'rounded-xl p-3.5 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700'
+                : 'rounded-xl p-3.5 text-xs font-semibold bg-sky-50 border border-sky-200 text-tikoNavy';
+            el.classList.remove('hidden');
+        }
+
+        async function ejecutarChecada() {
+            const btn = document.getElementById('btn-checar-principal');
+            document.getElementById('alerta-checador').classList.add('hidden');
+
+            const { minutosRetardo, minutosExcedentes } = calcularTiempos();
+            const notaRetardo = document.getElementById('input-nota-retardo').value.trim();
+            const autorizadoRetardo = document.getElementById('input-autorizo-retardo').value.trim() || null;
+
+            if (minutosRetardo > 0 && notaRetardo.length < 4) {
+                mostrarAlerta('Escribe brevemente el motivo de tu retardo antes de continuar.');
+                document.getElementById('input-nota-retardo').focus();
+                return;
+            }
+
+            const solicitaExtra = document.getElementById('chk-solicitar-extra').checked;
+            const motivoExtra = document.getElementById('input-motivo-extra').value.trim();
+            const autorizadoExtra = document.getElementById('input-autorizo-extra').value.trim();
+
+            if (solicitaExtra && (motivoExtra.length < 4 || autorizadoExtra.length < 2)) {
+                mostrarAlerta('Indica la actividad realizada y quién autorizó las horas extra.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.classList.add('opacity-60');
+            mostrarAlerta('Capturando ubicación GPS y solicitando tu huella...', false);
+
+            try {
+                const tiempo = obtenerMarcaTiempoConfiable();
+                const gps = await capturarGPS();
+
+                let dentroGeocerca = true;
+                let textoUbicacion = 'Ubicación en ruta registrada.';
+
+                if (perfil.modalidad_trabajo !== 'RUTA' && perfil.sucursal?.latitud != null) {
+                    const dist = distanciaMetros(
+                        gps.latitud, gps.longitud,
+                        Number(perfil.sucursal.latitud), Number(perfil.sucursal.longitud)
+                    );
+                    const radio = Number(perfil.sucursal.radio_metros || 40);
+                    const toleranciaChip = Math.min(gps.precisionMetros * 0.25, 10);
+                    dentroGeocerca = dist <= (radio + toleranciaChip);
+                    if (!dentroGeocerca) {
+                        throw new Error(`Estás a ${Math.round(dist)} m de la sucursal (máximo permitido: ${radio} m).`);
+                    }
+                    textoUbicacion = `Dentro de ${perfil.sucursal.nombre} (${Math.round(dist)} m).`;
+                }
+
+                const nonce = bufferToBase64url(crypto.getRandomValues(new Uint8Array(16)));
+                const retoHash = await crypto.subtle.digest(
+                    'SHA-256',
+                    new TextEncoder().encode(`${perfil.empleado_id}|${eventoSeleccionado}|${tiempo.isoDispositivo}|${nonce}`)
+                );
+
+                const assertion = await navigator.credentials.get({
+                    publicKey: {
+                        challenge: new Uint8Array(retoHash),
+                        allowCredentials: [{
+                            id: base64urlToBuffer(credentialId),
+                            type: 'public-key',
+                            transports: ['internal']
+                        }],
+                        userVerification: 'required',
+                        timeout: 60000
+                    }
+                });
+
+                const firmaWebAuthn = JSON.stringify({
+                    cid: credentialId,
+                    nonce,
+                    authData: bufferToBase64url(assertion.response.authenticatorData),
+                    sig: bufferToBase64url(assertion.response.signature)
+                });
+
+                const payload = {
+                    p_credential_id: credentialId,
+                    p_tipo_evento: eventoSeleccionado,
+                    p_fecha_hora_dispositivo: tiempo.isoDispositivo,
+                    p_es_offline: tiempo.esOffline,
+                    p_minutos_retardo: minutosRetardo,
+                    p_nota_obligatoria: minutosRetardo > 0 ? notaRetardo : null,
+                    p_autorizado_por: minutosRetardo > 0 ? autorizadoRetardo : (solicitaExtra ? autorizadoExtra : null),
+                    p_minutos_excedentes: minutosExcedentes,
+                    p_estatus_hora_extra: solicitaExtra ? 'PENDIENTE_VALIDACION' : 'NO_APLICA',
+                    p_motivo_hora_extra: solicitaExtra ? motivoExtra : null,
+                    p_latitud: gps.latitud,
+                    p_longitud: gps.longitud,
+                    p_precision_gps_metros: gps.precisionMetros,
+                    p_dentro_geocerca: dentroGeocerca,
+                    p_quetza_geo_ref: document.getElementById('input-quetza-geo').value.trim() || null,
+                    p_firma_webauthn: firmaWebAuthn
+                };
+
+                let offlineGuardado = false;
+                let sello = 'GUARDADO_LOCAL_PENDIENTE_SYNC';
+
+                if (navigator.onLine) {
+                    const { data, error } = await supabase.rpc('rpc_registrar_checada', payload);
+                    if (error) {
+                        const msg = (error.message || '').toLowerCase();
+                        if (msg.includes('no autorizado') || msg.includes('dado de baja') || msg.includes('suspendida')) {
+                            throw new Error(error.message);
+                        }
+                        await encolarOffline(payload);
+                        offlineGuardado = true;
+                    } else {
+                        if (data?.fecha_hora_servidor) sincronizarAnclaTiempo(data.fecha_hora_servidor);
+                        sello = data?.hash_integridad || sello;
+                    }
+                } else {
+                    await encolarOffline(payload);
+                    offlineGuardado = true;
+                }
+
+                const horaCorta = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+                guardarEventoHoy(eventoSeleccionado, horaCorta);
+
+                document.getElementById('alerta-checador').classList.add('hidden');
+                document.getElementById('comp-titulo').textContent = offlineGuardado
+                    ? 'Guardado sin señal (subirá automático)'
+                    : `¡En orden! ${ETIQUETAS_BOTON[eventoSeleccionado]}`;
+                document.getElementById('comp-hora').textContent = horaCorta;
+                document.getElementById('comp-ubicacion').textContent = textoUbicacion;
+                document.getElementById('comp-hash').textContent = `SHA-256: ${sello}`;
+                document.getElementById('tarjeta-comprobante').classList.remove('hidden');
+
+                document.getElementById('input-nota-retardo').value = '';
+                document.getElementById('input-motivo-extra').value = '';
+                document.getElementById('chk-solicitar-extra').checked = false;
+                document.getElementById('campos-extra-detalle').classList.add('hidden');
+
+                await sincronizarPendientes();
+                seleccionarEvento(sugerirSiguiente());
+            } catch (err) {
+                mostrarAlerta(err.message || 'No se pudo completar el registro.');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-60');
+            }
+        }
+
+        function iniciar() {
+            credentialId = localStorage.getItem('quetza_credential_id');
+            try {
+                const raw = localStorage.getItem('quetza_perfil_operativo_v1');
+                perfil = raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                perfil = null;
+            }
+
+            if (!credentialId || !perfil) {
+                document.getElementById('vista-sin-vincular').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('vista-checador').classList.remove('hidden');
+            document.getElementById('hdr-empresa').textContent = perfil.empresa_nombre || 'TIKO Asistencia';
+            document.getElementById('lbl-trabajador').textContent = perfil.nombre_completo || 'Colaborador';
+            document.getElementById('lbl-turno-info').textContent =
+                `${perfil.turno?.nombre || 'Turno'} (${(perfil.turno?.hora_entrada || '09:00').slice(0, 5)} - ${(perfil.turno?.hora_salida || '18:00').slice(0, 5)})`;
+
+            const actualizarReloj = () => {
+                const ahora = new Date();
+                document.getElementById('reloj-vivo').textContent = ahora.toLocaleTimeString('es-MX', {
+                    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+                });
+                document.getElementById('fecha-viva').textContent = ahora.toLocaleDateString('es-MX', {
+                    weekday: 'long', day: 'numeric', month: 'long'
+                });
+            };
+            actualizarReloj();
+            setInterval(actualizarReloj, 1000);
+
+            const actualizarRed = () => {
+                const badge = document.getElementById('badge-red');
+                if (navigator.onLine) {
+                    badge.textContent = 'En línea';
+                    badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-tikoCyan/20 text-tikoCyan border border-tikoCyan/40';
+                    sincronizarPendientes();
+                } else {
+                    badge.textContent = 'Offline';
+                    badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-tikoOrange text-tikoNavy';
+                }
+            };
+            actualizarRed();
+            window.addEventListener('online', actualizarRed);
+            window.addEventListener('offline', actualizarRed);
+
+            document.getElementById('select-evento-manual').addEventListener('change', e => seleccionarEvento(e.target.value));
+            document.getElementById('chk-solicitar-extra').addEventListener('change', e => {
+                document.getElementById('campos-extra-detalle').classList.toggle('hidden', !e.target.checked);
+            });
+            document.getElementById('btn-checar-principal').addEventListener('click', ejecutarChecada);
+
+            renderizarProgreso();
+            seleccionarEvento(sugerirSiguiente());
+
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+        }
+
+        iniciar();
+    </script>
 </body>
 </html>
