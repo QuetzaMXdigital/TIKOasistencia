@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#052855" />
+    <title>Activar TIKO | Tu asistencia, en orden</title>
+    <link rel="icon" type="image/png" href="./assets/tiko-mascota.png" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        tikoNavy: '#052855',
+                        tikoCyan: '#00B5C8',
+                        tikoOrange: '#FF9900',
+                        tikoBg: '#F4F7FA'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-tikoBg text-slate-800 min-h-screen flex flex-col justify-between p-4 font-sans antialiased">
+
+    <main class="max-w-md w-full mx-auto my-auto">
+        <!-- Logotipo completo TIKO sobre tarjeta limpia -->
+        <div class="text-center mb-5">
+            <img src="./assets/tiko-logo-completo.png"
+                 alt="TIKO - Tu asistencia, en orden"
+                 class="h-24 mx-auto object-contain drop-shadow-sm" />
+            <h1 class="text-xl font-extrabold mt-3 text-tikoNavy">Activa tu teléfono</h1>
+            <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+                Vincula tu dispositivo en 10 segundos. Nunca guardamos tu huella, solo una llave de seguridad interna.
+            </p>
+        </div>
+
+        <!-- Estado de carga inicial -->
+        <div id="estado-cargando" class="bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm">
+            <div class="w-10 h-10 border-4 border-tikoCyan border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+            <p class="text-sm font-medium text-slate-600">Validando enlace de invitación...</p>
+        </div>
+
+        <!-- Estado de error de invitación -->
+        <div id="estado-error" class="hidden bg-white border-2 border-rose-200 rounded-2xl p-6 text-center shadow-sm">
+            <h2 class="text-lg font-bold text-rose-600">Enlace no disponible</h2>
+            <p id="mensaje-error" class="text-sm text-slate-600 mt-2">
+                Este enlace ya fue utilizado o expiró. Solicita uno nuevo a tu encargado.
+            </p>
+            <a href="./index.html" class="inline-block mt-4 px-4 py-2.5 text-xs font-bold rounded-xl bg-tikoNavy text-white hover:opacity-95">
+                Ir a mi pantalla TIKO
+            </a>
+        </div>
+
+        <!-- Ficha del trabajador y botón de activación -->
+        <div id="estado-listo" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-md space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Empresa</p>
+                    <p id="lbl-empresa" class="text-base font-extrabold text-tikoNavy">-</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-tikoCyan/10 text-tikoCyan">
+                    Alta rápida
+                </span>
+            </div>
+
+            <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Colaborador</p>
+                <p id="lbl-empleado" class="text-lg font-bold text-slate-900">-</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 bg-tikoBg p-3.5 rounded-xl border border-slate-200/70 text-sm">
+                <div>
+                    <p class="text-[11px] font-semibold text-slate-400">Horario asignado</p>
+                    <p id="lbl-horario" class="font-bold text-tikoNavy mt-0.5">-</p>
+                </div>
+                <div>
+                    <p class="text-[11px] font-semibold text-slate-400">Modalidad</p>
+                    <p id="lbl-modalidad" class="font-bold text-tikoNavy mt-0.5">-</p>
+                </div>
+            </div>
+
+            <div class="bg-sky-50 border border-sky-100 rounded-xl p-3 text-xs text-tikoNavy leading-relaxed">
+                <strong>Privacidad garantizada:</strong> tu ubicación GPS solo se consulta en el segundo exacto en que marcas asistencia.
+            </div>
+
+            <div id="alerta-proceso" class="hidden rounded-xl p-3 text-xs font-semibold"></div>
+
+            <button id="btn-vincular" type="button"
+                class="w-full py-4 px-5 rounded-xl bg-tikoCyan hover:brightness-105 active:scale-[0.99] text-tikoNavy font-extrabold text-base transition shadow-lg shadow-tikoCyan/25 flex items-center justify-center gap-2">
+                <span>Vincular mi huella y comenzar</span>
+            </button>
+        </div>
+    </main>
+
+    <footer class="text-center text-xs text-slate-400 py-3">
+        TIKO • Tu asistencia, en orden
+    </footer>
+
+    <script type="module">
+        import { supabase, guardarPerfilOperativo } from './js/config.js';
+        import { registrarHuellaDispositivo } from './js/crypto-auth.js';
+
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('token');
+
+        const elCargando = document.getElementById('estado-cargando');
+        const elError = document.getElementById('estado-error');
+        const elMensajeError = document.getElementById('mensaje-error');
+        const elListo = document.getElementById('estado-listo');
+        const elAlerta = document.getElementById('alerta-proceso');
+        const btnVincular = document.getElementById('btn-vincular');
+
+        let datosInvitacion = null;
+
+        function mostrarError(texto) {
+            elCargando.classList.add('hidden');
+            elListo.classList.add('hidden');
+            elMensajeError.textContent = texto;
+            elError.classList.remove('hidden');
+        }
+
+        function mostrarAlertaProceso(texto, esError = true) {
+            elAlerta.textContent = texto;
+            elAlerta.className = esError
+                ? 'rounded-xl p-3 text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700'
+                : 'rounded-xl p-3 text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800';
+            elAlerta.classList.remove('hidden');
+        }
+
+        async function iniciarValidacion() {
+            if (!token) {
+                mostrarError('Falta el código de invitación en el enlace. Pídelo nuevamente por WhatsApp.');
+                return;
+            }
+
+            const { data, error } = await supabase.rpc('rpc_validar_invitacion', { p_token: token });
+
+            if (error || !data) {
+                mostrarError(error?.message || 'Enlace inválido o ya utilizado.');
+                return;
+            }
+
+            datosInvitacion = data;
+
+            document.getElementById('lbl-empresa').textContent = data.empresa_nombre;
+            document.getElementById('lbl-empleado').textContent = data.nombre_completo;
+            document.getElementById('lbl-horario').textContent =
+                `${data.hora_entrada?.slice(0, 5)} a ${data.hora_salida?.slice(0, 5)}`;
+            document.getElementById('lbl-modalidad').textContent =
+                data.modalidad_trabajo === 'RUTA'
+                    ? 'En Ruta / Campo'
+                    : `Sucursal (${data.sucursal_nombre || 'Fija'})`;
+
+            elCargando.classList.add('hidden');
+            elListo.classList.remove('hidden');
+        }
+
+        btnVincular.addEventListener('click', async () => {
+            if (!datosInvitacion) return;
+
+            btnVincular.disabled = true;
+            btnVincular.classList.add('opacity-60');
+            elAlerta.classList.add('hidden');
+
+            try {
+                const credencial = await registrarHuellaDispositivo({
+                    empleadoId: datosInvitacion.empleado_id,
+                    nombreCompleto: datosInvitacion.nombre_completo,
+                    empresaNombre: datosInvitacion.empresa_nombre
+                });
+
+                const { error } = await supabase.rpc('rpc_registrar_credencial_empleado', {
+                    p_token: token,
+                    p_credential_id: credencial.credentialId,
+                    p_public_key: credencial.publicKey,
+                    p_dispositivo_info: credencial.dispositivoInfo
+                });
+
+                if (error) throw new Error(error.message);
+
+                guardarPerfilOperativo(datosInvitacion);
+
+                mostrarAlertaProceso('¡Listo! Tu teléfono quedó vinculado con TIKO. Abriendo...', false);
+                setTimeout(() => {
+                    window.location.replace('./index.html');
+                }, 1100);
+            } catch (err) {
+                mostrarAlertaProceso(err.message || 'No se pudo completar el registro.');
+                btnVincular.disabled = false;
+                btnVincular.classList.remove('opacity-60');
+            }
+        });
+
+        iniciarValidacion();
+    </script>
+</body>
+</html>

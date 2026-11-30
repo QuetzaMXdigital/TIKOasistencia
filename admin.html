@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#052855" />
+    <title>TIKO Admin | Tu asistencia, en orden</title>
+    <link rel="icon" type="image/png" href="./assets/tiko-mascota.png" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        tikoNavy: '#052855',
+                        tikoCyan: '#00B5C8',
+                        tikoOrange: '#FF9900',
+                        tikoBg: '#F4F7FA'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-tikoBg text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- ====================================================================== -->
+    <!-- VISTA 1: INICIO DE SESIÓN / CREAR CUENTA DE NEGOCIO                     -->
+    <!-- ====================================================================== -->
+    <section id="vista-auth" class="hidden min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-7 shadow-lg space-y-6">
+            <div class="text-center">
+                <img src="./assets/tiko-logo-completo.png" alt="TIKO - Tu asistencia, en orden" class="h-24 mx-auto object-contain" />
+                <p class="text-xs text-slate-500 mt-2">Panel de control de asistencia para PyMEs</p>
+            </div>
+
+            <div class="grid grid-cols-2 bg-tikoBg p-1 rounded-xl text-xs font-bold">
+                <button id="tab-login" type="button" class="py-2 rounded-lg bg-white text-tikoNavy shadow-sm">
+                    Iniciar sesión
+                </button>
+                <button id="tab-signup" type="button" class="py-2 rounded-lg text-slate-500">
+                    Registrar negocio
+                </button>
+            </div>
+
+            <form id="form-auth" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-tikoNavy mb-1">Correo electrónico</label>
+                    <input id="auth-email" type="email" required placeholder="dueno@tunegocio.mx"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tikoCyan" />
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-tikoNavy mb-1">Contraseña (mínimo 6 caracteres)</label>
+                    <input id="auth-password" type="password" required minlength="6" placeholder="••••••••"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tikoCyan" />
+                </div>
+
+                <div id="auth-alerta" class="hidden rounded-xl p-3 text-xs font-semibold"></div>
+
+                <button id="btn-auth-submit" type="submit"
+                    class="w-full py-3.5 rounded-xl bg-tikoNavy hover:opacity-95 text-white font-extrabold text-sm transition shadow-md">
+                    Entrar al tablero
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- VISTA 2: CONFIGURACIÓN INICIAL EN 30 SEGUNDOS (ALTA DE EMPRESA)         -->
+    <!-- ====================================================================== -->
+    <section id="vista-onboarding" class="hidden min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-lg w-full bg-white border border-slate-200 rounded-3xl p-7 shadow-lg space-y-5">
+            <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                <img src="./assets/tiko-mascota.png" alt="TIKO" class="w-14 h-14 object-contain" />
+                <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-tikoCyan">Paso único de arranque</span>
+                    <h1 class="text-xl font-black text-tikoNavy">Configura tu negocio en 30 segundos</h1>
+                </div>
+            </div>
+
+            <form id="form-onboarding" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-tikoNavy mb-1">Nombre comercial de tu negocio *</label>
+                    <input id="onb-empresa" type="text" required placeholder="Ej. Refaccionaria El Salto"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tikoCyan" />
+                </div>
+
+                <div class="bg-tikoBg p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-tikoNavy">1. Ubicación de tu sucursal (Geocerca)</span>
+                        <button id="btn-onb-gps" type="button"
+                            class="px-3 py-1.5 rounded-lg bg-tikoCyan text-tikoNavy text-xs font-extrabold hover:brightness-105">
+                            Usar mi ubicación actual
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <input id="onb-sucursal" type="text" value="Matriz" required placeholder="Nombre sucursal"
+                            class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs" />
+                        <select id="onb-radio" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold">
+                            <option value="30">Radio: 30 metros</option>
+                            <option value="40" selected>Radio: 40 metros (Recomendado)</option>
+                            <option value="60">Radio: 60 metros</option>
+                            <option value="100">Radio: 100 metros</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <input id="onb-lat" type="number" step="any" placeholder="Latitud (opcional)"
+                            class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs" />
+                        <input id="onb-lng" type="number" step="any" placeholder="Longitud (opcional)"
+                            class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs" />
+                    </div>
+                </div>
+
+                <div class="bg-tikoBg p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <span class="block text-xs font-extrabold text-tikoNavy">2. Turno base de tu equipo</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-500 mb-0.5">Entrada</label>
+                            <input id="onb-entrada" type="time" value="09:00" required
+                                class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-500 mb-0.5">Salida</label>
+                            <input id="onb-salida" type="time" value="18:00" required
+                                class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-500 mb-0.5">Tolerancia</label>
+                            <input id="onb-tolerancia" type="number" value="10" min="0" max="60" required
+                                class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold" />
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input id="onb-comida" type="checkbox" checked class="w-4 h-4 accent-tikoCyan" />
+                        <span>Registrar salida y regreso de comida</span>
+                    </label>
+                </div>
+
+                <div id="onb-alerta" class="hidden rounded-xl p-3 text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"></div>
+
+                <button type="submit"
+                    class="w-full py-3.5 rounded-xl bg-tikoCyan hover:brightness-105 text-tikoNavy font-black text-sm shadow-lg shadow-tikoCyan/25">
+                    Guardar y abrir tablero TIKO
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- VISTA 3: TABLERO PRINCIPAL DE OPERACIÓN DIARIA                          -->
+    <!-- ====================================================================== -->
+    <div id="vista-dashboard" class="hidden flex-1 flex flex-col">
+
+        <!-- Barra superior -->
+        <header class="bg-tikoNavy text-white px-4 py-3 shadow-md sticky top-0 z-30">
+            <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white rounded-xl px-2 py-1 shadow-sm">
+                        <img src="./assets/tiko-logo-completo.png" alt="TIKO" class="h-8 object-contain" />
+                    </div>
+                    <div class="hidden sm:block border-l border-white/20 pl-3">
+                        <h1 id="dash-empresa-nombre" class="text-sm font-extrabold text-white">-</h1>
+                        <p id="dash-plan-info" class="text-[11px] text-sky-200">Plan Semilla • 0 / 2 activos</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="btn-refrescar" type="button"
+                        class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition">
+                        Actualizar
+                    </button>
+                    <button id="btn-cerrar-sesion" type="button"
+                        class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-xs font-bold text-rose-200 transition">
+                        Salir
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-5xl w-full mx-auto p-4 space-y-5 flex-1">
+
+            <!-- SEMÁFORO DE 30 SEGUNDOS (4 INDICADORES CLAVE DE HOY) -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm border-l-4 border-l-tikoCyan">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">A tiempo hoy</p>
+                    <p id="kpi-atiempo" class="text-3xl font-black text-tikoNavy mt-1">0</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Dentro de tolerancia</p>
+                </div>
+
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm border-l-4 border-l-tikoOrange">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Retardos hoy</p>
+                    <p id="kpi-retardos" class="text-3xl font-black text-amber-600 mt-1">0</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Con motivo registrado</p>
+                </div>
+
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm border-l-4 border-l-rose-500">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Sin checar / Faltas</p>
+                    <p id="kpi-ausentes" class="text-3xl font-black text-rose-600 mt-1">0</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Requieren pase F / J / INC</p>
+                </div>
+
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm border-l-4 border-l-tikoNavy">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Horas extra</p>
+                    <p id="kpi-extras" class="text-3xl font-black text-tikoNavy mt-1">0</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Pendientes de validar</p>
+                </div>
+            </section>
+
+            <!-- NAVEGACIÓN POR PESTAÑAS -->
+            <nav class="flex gap-2 overflow-x-auto pb-1">
+                <button data-tab="hoy" class="nav-tab px-4 py-2.5 rounded-xl text-xs font-extrabold bg-tikoNavy text-white shadow-sm shrink-0">
+                    Hoy y Pase de Lista
+                </button>
+                <button data-tab="extras" class="nav-tab px-4 py-2.5 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200 shrink-0 flex items-center gap-1.5">
+                    <span>Horas Extra</span>
+                    <span id="badge-tab-extras" class="hidden px-2 py-0.5 rounded-full text-[10px] bg-tikoOrange text-tikoNavy font-black">0</span>
+                </button>
+                <button data-tab="equipo" class="nav-tab px-4 py-2.5 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200 shrink-0">
+                    Equipo y WhatsApp
+                </button>
+                <button data-tab="corte" class="nav-tab px-4 py-2.5 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200 shrink-0">
+                    Corte Contador (IMSS / Neto)
+                </button>
+            </nav>
+
+            <!-- ============================================================== -->
+            <!-- PESTAÑA 1: HOY Y PASE DE LISTA RÁPIDO (F / J / INC)             -->
+            <!-- ============================================================== -->
+            <section id="panel-hoy" class="tab-panel space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold text-tikoNavy">Asistencia del día</h2>
+                        <p id="lbl-fecha-hoy" class="text-xs text-slate-500 capitalize">-</p>
+                    </div>
+                    <div class="flex gap-1.5 text-xs">
+                        <button data-filtro="TODOS" class="btn-filtro-hoy px-3 py-1.5 rounded-lg font-bold bg-tikoNavy text-white">Todos</button>
+                        <button data-filtro="AUSENTES" class="btn-filtro-hoy px-3 py-1.5 rounded-lg font-bold bg-white text-slate-600 border border-slate-200">Sin checar</button>
+                        <button data-filtro="RETARDOS" class="btn-filtro-hoy px-3 py-1.5 rounded-lg font-bold bg-white text-slate-600 border border-slate-200">Retardos</button>
+                    </div>
+                </div>
+
+                <!-- Banner amigable cuando todo está en orden -->
+                <div id="banner-todo-orden" class="hidden bg-white border-2 border-tikoCyan/40 rounded-2xl p-5 flex items-center gap-4 shadow-sm">
+                    <img src="./assets/tiko-mascota.png" alt="Todo en orden" class="w-16 h-16 object-contain shrink-0" />
+                    <div>
+                        <h3 class="text-base font-black text-tikoNavy">¡Todo en orden!</h3>
+                        <p class="text-xs text-slate-600 mt-0.5">
+                            No tienes faltas sin clasificar ni retardos pendientes de revisión el día de hoy.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Lista operativa de colaboradores de hoy -->
+                <div id="lista-asistencia-hoy" class="space-y-3"></div>
+            </section>
+
+            <!-- ============================================================== -->
+            <!-- PESTAÑA 2: BANDEJA DE APROBACIÓN DE HORAS EXTRA                -->
+            <!-- ============================================================== -->
+            <section id="panel-extras" class="tab-panel hidden space-y-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-tikoNavy">Horas extra por validar</h2>
+                    <p class="text-xs text-slate-500">
+                        Solo las horas aprobadas aquí pasarán al reporte de pago del contador; el tiempo sin validar queda congelado.
+                    </p>
+                </div>
+
+                <div id="lista-horas-extra" class="space-y-3"></div>
+            </section>
+
+            <!-- ============================================================== -->
+            <!-- PESTAÑA 3: ALTA POR WHATSAPP Y GESTIÓN DE EQUIPO               -->
+            <!-- ============================================================== -->
+            <section id="panel-equipo" class="tab-panel hidden space-y-5">
+
+                <!-- Formulario de alta en 15 segundos -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base font-extrabold text-tikoNavy">Dar de alta colaborador</h2>
+                            <p class="text-xs text-slate-500">Genera su enlace único para enviárselo por WhatsApp.</p>
+                        </div>
+                        <span id="badge-cupo-plan" class="px-3 py-1 rounded-full text-xs font-extrabold bg-tikoCyan/15 text-tikoNavy">
+                            0 / 2 lugares
+                        </span>
+                    </div>
+
+                    <form id="form-alta-empleado" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-tikoNavy mb-1">Nombre completo *</label>
+                            <input id="emp-nombre" type="text" required placeholder="Ej. Carlos Mendoza Pérez"
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tikoCyan" />
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-tikoNavy mb-1">WhatsApp (10 dígitos) *</label>
+                            <input id="emp-telefono" type="tel" required placeholder="Ej. 3312345678"
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tikoCyan" />
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-tikoNavy mb-1">Esquema para contador *</label>
+                            <select id="emp-esquema" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                                <option value="IMSS">IMSS (Alta formal con prestaciones)</option>
+                                <option value="NETO">NETO (Pago operativo directo)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-tikoNavy mb-1">Modalidad de trabajo *</label>
+                            <select id="emp-modalidad" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+                                <option value="FIJO">Sucursal fija (Geocerca GPS)</option>
+                                <option value="RUTA">En ruta / Campo (Folio Quetza GEO)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-tikoNavy mb-1">Sucursal</label>
+                            <select id="emp-sucursal" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-tikoNavy mb-1">Turno</label>
+                            <select id="emp-turno" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                        </div>
+
+                        <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <p id="emp-alerta" class="text-xs font-semibold text-rose-600 hidden"></p>
+                            <button type="submit"
+                                class="ml-auto px-5 py-3 rounded-xl bg-tikoCyan hover:brightness-105 text-tikoNavy font-black text-xs shadow-md">
+                                Guardar y generar invitación WhatsApp
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Caja de enlace listo para compartir -->
+                    <div id="caja-link-whatsapp" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                        <p class="text-xs font-extrabold text-emerald-900" id="wa-titulo">¡Invitación lista!</p>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input id="wa-url-input" type="text" readonly
+                                class="flex-1 px-3 py-2 rounded-xl bg-white border border-emerald-300 text-xs font-mono text-slate-700" />
+                            <button id="btn-copiar-wa" type="button"
+                                class="px-4 py-2 rounded-xl bg-white border border-emerald-300 text-xs font-bold text-emerald-900 hover:bg-emerald-100">
+                                Copiar link
+                            </button>
+                            <a id="btn-abrir-wa" href="#" target="_blank" rel="noopener"
+                                class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold text-center hover:bg-emerald-500">
+                                Enviar por WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Listado de plantilla activa -->
+                <div class="space-y-2.5">
+                    <h3 class="text-sm font-extrabold text-tikoNavy">Plantilla activa</h3>
+                    <div id="lista-empleados-equipo" class="space-y-2.5"></div>
+                </div>
+            </section>
+
+            <!-- ============================================================== -->
+            <!-- PESTAÑA 4: CORTE FLEXIBLE DE FECHA/HORA PARA CONTADOR          -->
+            <!-- ============================================================== -->
+            <section id="panel-corte" class="tab-panel hidden space-y-4">
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+                    <div>
+                        <h2 class="text-base font-extrabold text-tikoNavy">Corte flexible de prenómina</h2>
+                        <p class="text-xs text-slate-500">
+                            Elige el rango exacto de fecha y hora (ej. del día 3 a las 14:00 al día 18 a las 14:00) para generar el reporte separado en pestañas <strong>IMSS</strong> y <strong>NETO</strong>.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-bold text-tikoNavy mb-1">Desde (Fecha y hora)</label>
+                            <input id="corte-inicio" type="datetime-local"
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-tikoNavy mb-1">Hasta (Fecha y hora)</label>
+                            <input id="corte-fin" type="datetime-local"
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="btn-previsualizar-corte" type="button"
+                                class="flex-1 py-2.5 px-4 rounded-xl bg-tikoNavy text-white text-xs font-extrabold hover:opacity-95">
+                                Calcular corte
+                            </button>
+                            <button id="btn-exportar-excel" type="button"
+                                class="flex-1 py-2.5 px-4 rounded-xl bg-tikoCyan text-tikoNavy text-xs font-black hover:brightness-105">
+                                Descargar Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vista previa rápida del corte -->
+                    <div id="contenedor-preview-corte" class="overflow-x-auto pt-2">
+                        <p class="text-xs text-slate-400">Presiona "Calcular corte" para revisar días laborados, retardos, F, J, INC y horas extra aprobadas.</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- MODAL RÁPIDO PARA INCIDENCIA (F / J / INC) O CONTINGENCIA               -->
+    <!-- ====================================================================== -->
+    <div id="modal-incidencia" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="modal-inc-titulo" class="text-base font-black text-tikoNavy">Registrar incidencia</h3>
+                <button id="btn-cerrar-modal-inc" type="button" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
+            </div>
+
+            <form id="form-modal-inc" class="space-y-3">
+                <input type="hidden" id="modal-inc-emp-id" />
+                <input type="hidden" id="modal-inc-tipo" />
+
+                <p id="modal-inc-subtitulo" class="text-xs font-semibold text-slate-600">-</p>
+
+                <div id="grupo-folio-imss" class="hidden">
+                    <label class="block text-xs font-bold text-tikoNavy mb-1">Folio de incapacidad IMSS (opcional)</label>
+                    <input id="modal-inc-folio" type="text" placeholder="Ej. AB123456"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-tikoNavy mb-1">Motivo / Observación *</label>
+                    <input id="modal-inc-motivo" type="text" required placeholder="Ej. Incapacidad enfermedad general / Permiso médico"
+                        class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="btn-cancelar-modal-inc"
+                        class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2 rounded-xl bg-tikoNavy text-white text-xs font-extrabold">
+                        Guardar registro
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="./js/admin-dashboard.js"></script>
+</body>
+</html>
