@@ -35,7 +35,6 @@
 </head>
 <body class="bg-tikoBg text-slate-800 min-h-screen flex flex-col justify-between font-sans antialiased">
 
-    <!-- Barra superior Azul Marino TIKO -->
     <header class="bg-tikoNavy text-white px-4 py-3 shadow-md">
         <div class="max-w-md w-full mx-auto flex items-center justify-between">
             <div class="flex items-center gap-2.5">
@@ -64,7 +63,6 @@
 
     <main class="max-w-md w-full mx-auto my-auto p-4 space-y-4">
 
-        <!-- Pantalla si el teléfono aún no está vinculado -->
         <section id="vista-sin-vincular" class="hidden bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm space-y-4">
             <img src="./assets/tiko-logo-completo.png" alt="TIKO" class="h-20 mx-auto object-contain" />
             <h1 class="text-lg font-extrabold text-tikoNavy">Teléfono sin vincular</h1>
@@ -78,10 +76,8 @@
             </div>
         </section>
 
-        <!-- Vista principal del trabajador -->
         <section id="vista-checador" class="hidden space-y-4">
 
-            <!-- Tarjeta de reloj e identidad -->
             <div class="bg-white border border-slate-200/90 rounded-2xl p-5 text-center shadow-sm">
                 <p id="lbl-trabajador" class="text-base font-extrabold text-tikoNavy">-</p>
                 <p id="lbl-turno-info" class="text-xs font-medium text-slate-500 mt-0.5">-</p>
@@ -93,7 +89,6 @@
                     <p id="fecha-viva" class="text-xs font-medium text-slate-500 mt-1 capitalize">-</p>
                 </div>
 
-                <!-- Pasos de la jornada de hoy -->
                 <div id="progreso-jornada" class="grid grid-cols-4 gap-1.5 pt-2 text-[11px] font-semibold">
                     <div id="step-ENTRADA" class="p-2 rounded-xl bg-slate-100 text-slate-400">Entrada</div>
                     <div id="step-SALIDA_COMIDA" class="p-2 rounded-xl bg-slate-100 text-slate-400">Comida</div>
@@ -102,98 +97,141 @@
                 </div>
             </div>
 
-            <!-- Caja condicional 1: Retardo fuera de tolerancia -->
-            <div id="caja-retardo" class="hidden bg-amber-50 border-2 border-tikoOrange/60 rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Entrada fuera de tolerancia</span>
-                    <span id="badge-minutos-retardo" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-tikoOrange text-tikoNavy">+0 min</span>
+            <!-- Pantalla de despedida al cerrar jornada (anti-screenshots) -->
+            <div id="vista-jornada-cerrada" class="hidden bg-white border-2 border-tikoCyan rounded-3xl p-6 text-center shadow-md space-y-4">
+                <div class="relative inline-block">
+                    <img src="./assets/tiko-mascota.png" alt="Descansa - TIKO" class="w-24 h-24 mx-auto object-contain mascota-viva" />
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                        EN VIVO
+                    </span>
                 </div>
-                <div>
-                    <label for="input-nota-retardo" class="block text-xs font-bold text-amber-950 mb-1">
-                        Motivo del retardo (obligatorio) *
-                    </label>
-                    <input id="input-nota-retardo" type="text" maxlength="140"
-                        placeholder="Ej. Tráfico pesado, cita médica, aviso previo..."
-                        class="w-full px-3 py-2.5 rounded-xl bg-white border border-amber-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoOrange" />
+
+                <div class="space-y-1.5">
+                    <h2 id="cierre-saludo" class="text-xl font-black text-tikoNavy">
+                        ¡Gracias! Nos vemos el día de mañana, descansa.
+                    </h2>
+                    <p class="text-xs text-slate-500">
+                        Tu jornada de hoy quedó cerrada y sellada en orden. El checador se habilitará nuevamente mañana.
+                    </p>
                 </div>
-                <div>
-                    <label for="input-autorizo-retardo" class="block text-xs font-medium text-amber-900 mb-1">
-                        ¿Quién autorizó el ingreso? (opcional)
-                    </label>
-                    <input id="input-autorizo-retardo" type="text" maxlength="80"
-                        placeholder="Ej. Supervisor Juan / Gerencia"
-                        class="w-full px-3 py-2 rounded-xl bg-white border border-amber-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoOrange" />
-                </div>
-            </div>
 
-            <!-- Caja condicional 2: Tiempo excedente al salir -->
-            <div id="caja-extra" class="hidden bg-sky-50 border-2 border-tikoCyan/50 rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-tikoNavy">Tiempo posterior al turno</span>
-                    <span id="badge-minutos-extra" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-tikoCyan text-tikoNavy">+0 min</span>
-                </div>
-                <label class="flex items-center gap-2.5 text-xs font-semibold text-tikoNavy cursor-pointer">
-                    <input id="chk-solicitar-extra" type="checkbox" class="w-4 h-4 rounded accent-tikoCyan" />
-                    <span>Registrar este tiempo como hora extra autorizada</span>
-                </label>
-                <div id="campos-extra-detalle" class="hidden space-y-2.5 pt-1">
-                    <input id="input-motivo-extra" type="text" maxlength="140"
-                        placeholder="Actividad realizada (Ej. Descarga de camión) *"
-                        class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoCyan" />
-                    <input id="input-autorizo-extra" type="text" maxlength="80"
-                        placeholder="¿Quién autorizó las horas extra? *"
-                        class="w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoCyan" />
-                </div>
-            </div>
-
-            <!-- Caja condicional 3: Modo Ruta / Puente Quetza GEO -->
-            <div id="caja-ruta" class="hidden bg-white border border-slate-200 rounded-2xl p-4 space-y-2 shadow-sm">
-                <label for="input-quetza-geo" class="block text-xs font-bold text-tikoNavy">
-                    Folio o referencia Quetza GEO (Personal en ruta)
-                </label>
-                <input id="input-quetza-geo" type="text" maxlength="80"
-                    placeholder="Pega el ID de tu foto Quetza GEO o punto de visita"
-                    class="w-full px-3 py-2.5 rounded-xl bg-tikoBg border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoCyan" />
-            </div>
-
-            <!-- Alertas de validación GPS / Huella -->
-            <div id="alerta-checador" class="hidden rounded-xl p-3.5 text-xs font-semibold"></div>
-
-            <!-- Botón principal contextual -->
-            <button id="btn-checar-principal" type="button"
-                class="w-full min-h-[68px] py-4 px-6 rounded-2xl bg-tikoCyan hover:brightness-105 active:scale-[0.99] text-tikoNavy font-black text-lg transition shadow-lg shadow-tikoCyan/30">
-                MARCAR ENTRADA
-            </button>
-
-            <!-- Selector rápido por si necesita marcar otro evento -->
-            <div class="flex items-center justify-center gap-2 pt-1">
-                <span class="text-xs text-slate-500">¿Otro movimiento?</span>
-                <select id="select-evento-manual"
-                    class="bg-white border border-slate-300 text-xs font-semibold text-tikoNavy rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-tikoCyan">
-                    <option value="ENTRADA">Entrada</option>
-                    <option value="SALIDA_COMIDA">Salida a comida</option>
-                    <option value="REGRESO_COMIDA">Regreso de comida</option>
-                    <option value="SALIDA">Salida de turno</option>
-                </select>
-            </div>
-
-            <!-- Comprobante digital con Mascota TIKO -->
-            <div id="tarjeta-comprobante" class="hidden bg-white border-2 border-tikoCyan rounded-2xl p-4 shadow-md flex items-center gap-3.5">
-                <img src="./assets/tiko-mascota.png" alt="Confirmado por TIKO" class="w-14 h-14 object-contain shrink-0" />
-                <div class="min-w-0 flex-1 space-y-1 text-xs">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-extrabold text-tikoNavy" id="comp-titulo">¡En orden! Registro confirmado</span>
-                        <span class="font-bold text-tikoCyan shrink-0" id="comp-hora">-</span>
+                <div class="bg-tikoBg rounded-2xl p-3.5 border border-slate-200/80 text-xs space-y-1">
+                    <div class="flex items-center justify-between text-slate-600">
+                        <span>Salida registrada:</span>
+                        <strong id="cierre-hora-salida" class="text-tikoNavy">-</strong>
                     </div>
-                    <p class="text-slate-600" id="comp-ubicacion">-</p>
-                    <p class="font-mono text-[10px] text-slate-400 truncate" id="comp-hash">-</p>
+                    <div class="flex items-center justify-between text-slate-600">
+                        <span>Ubicación:</span>
+                        <strong id="cierre-ubicacion" class="text-tikoNavy truncate max-w-[190px]">-</strong>
+                    </div>
+                    <div class="flex items-center justify-between text-slate-500 pt-1 border-t border-slate-200/70">
+                        <span>Folio de seguridad:</span>
+                        <span id="cierre-folio" class="font-mono font-bold text-tikoCyan">-</span>
+                    </div>
                 </div>
+            </div>
+
+            <!-- Controles activos (se ocultan al marcar Salida) -->
+            <div id="controles-activos" class="space-y-4">
+
+                <div id="caja-retardo" class="hidden bg-amber-50 border-2 border-tikoOrange/60 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Entrada fuera de tolerancia</span>
+                        <span id="badge-minutos-retardo" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-tikoOrange text-tikoNavy">+0 min</span>
+                    </div>
+                    <div>
+                        <label for="input-nota-retardo" class="block text-xs font-bold text-amber-950 mb-1">
+                            Motivo del retardo (obligatorio) *
+                        </label>
+                        <input id="input-nota-retardo" type="text" maxlength="140"
+                            placeholder="Ej. Tráfico pesado, cita médica, aviso previo..."
+                            class="w-full px-3 py-2.5 rounded-xl bg-white border border-amber-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoOrange" />
+                    </div>
+                    <div>
+                        <label for="input-autorizo-retardo" class="block text-xs font-medium text-amber-900 mb-1">
+                            ¿Quién autorizó el ingreso? (opcional)
+                        </label>
+                        <input id="input-autorizo-retardo" type="text" maxlength="80"
+                            placeholder="Ej. Supervisor Juan / Gerencia"
+                            class="w-full px-3 py-2 rounded-xl bg-white border border-amber-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoOrange" />
+                    </div>
+                </div>
+
+                <div id="caja-extra" class="hidden bg-sky-50 border-2 border-tikoCyan/50 rounded-2xl p-4 space-y-3">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-tikoNavy block">
+                            Tienes un registro con tiempo adicional
+                        </span>
+                        <p class="text-[11px] text-slate-600 mt-0.5">
+                            Si te quedaste a cubrir una actividad autorizada, márcala aquí para revisión de tu encargado.
+                        </p>
+                    </div>
+                    <label class="flex items-center gap-2.5 text-xs font-bold text-tikoNavy cursor-pointer">
+                        <input id="chk-solicitar-extra" type="checkbox" class="w-4 h-4 rounded accent-tikoCyan" />
+                        <span>Solicitar validación de tiempo adicional</span>
+                    </label>
+                    <div id="campos-extra-detalle" class="hidden space-y-2.5 pt-1">
+                        <div>
+                            <label class="block text-[11px] font-bold text-tikoNavy mb-1">¿Qué actividades realizaste? *</label>
+                            <input id="input-motivo-extra" type="text" maxlength="140"
+                                placeholder="Ej. Inventario, cierre de caja, descarga..."
+                                class="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoCyan" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-tikoNavy mb-1">¿Quién autorizó este tiempo? *</label>
+                            <input id="input-autorizo-extra" type="text" maxlength="80"
+                                placeholder="Nombre del supervisor o encargado"
+                                class="w-full px-3 py-2 rounded-xl bg-white border border-sky-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoCyan" />
+                        </div>
+                    </div>
+                </div>
+
+                <div id="caja-ruta" class="hidden bg-white border border-slate-200 rounded-2xl p-4 space-y-2 shadow-sm">
+                    <label for="input-quetza-geo" class="block text-xs font-bold text-tikoNavy">
+                        Folio o referencia Quetza GEO (Personal en ruta)
+                    </label>
+                    <input id="input-quetza-geo" type="text" maxlength="80"
+                        placeholder="Pega el ID de tu foto Quetza GEO o punto de visita"
+                        class="w-full px-3 py-2.5 rounded-xl bg-tikoBg border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoCyan" />
+                </div>
+
+                <div id="alerta-checador" class="hidden rounded-xl p-3.5 text-xs font-semibold"></div>
+
+                <button id="btn-checar-principal" type="button"
+                    class="w-full min-h-[68px] py-4 px-6 rounded-2xl bg-tikoCyan hover:brightness-105 active:scale-[0.99] text-tikoNavy font-black text-lg transition shadow-lg shadow-tikoCyan/30">
+                    MARCAR ENTRADA
+                </button>
+
+                <div class="flex items-center justify-center gap-2 pt-1">
+                    <span class="text-xs text-slate-500">¿Otro movimiento?</span>
+                    <select id="select-evento-manual"
+                        class="bg-white border border-slate-300 text-xs font-semibold text-tikoNavy rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-tikoCyan">
+                        <option value="ENTRADA">Entrada</option>
+                        <option value="SALIDA_COMIDA">Salida a comida</option>
+                        <option value="REGRESO_COMIDA">Regreso de comida</option>
+                        <option value="SALIDA">Salida de turno</option>
+                    </select>
+                </div>
+
+                <div id="tarjeta-comprobante" class="hidden bg-white border-2 border-tikoCyan rounded-2xl p-4 shadow-md flex items-center gap-3.5">
+                    <img src="./assets/tiko-mascota.png" alt="Confirmado por TIKO" class="w-14 h-14 object-contain shrink-0" />
+                    <div class="min-w-0 flex-1 space-y-1 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-extrabold text-tikoNavy" id="comp-titulo">¡En orden! Registro confirmado</span>
+                            <span class="font-bold text-tikoCyan shrink-0" id="comp-hora">-</span>
+                        </div>
+                        <p class="text-slate-600" id="comp-ubicacion">-</p>
+                        <p class="font-mono text-[10px] text-slate-400 truncate" id="comp-hash">-</p>
+                    </div>
+                </div>
+
             </div>
 
         </section>
     </main>
 
-    <footer class="text-center text-[11px] text-slate-400 py-3">
+    <footer class="text-center text-[11px] text-slate-400 pt-3 pb-14">
         TIKO • Tu asistencia, en orden • GPS puntual sin rastreo
     </footer>
 
@@ -237,6 +275,17 @@
             const bytes = new Uint8Array(binary.length);
             for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
             return bytes.buffer;
+        }
+
+        function esRechazoNegocio(mensaje) {
+            const msg = (mensaje || '').toLowerCase();
+            return (
+                msg.includes('jornada cerrada') ||
+                msg.includes('duplicado') ||
+                msg.includes('no autorizado') ||
+                msg.includes('dado de baja') ||
+                msg.includes('suspendida')
+            );
         }
 
         function sincronizarAnclaTiempo(serverIso) {
@@ -303,6 +352,14 @@
             });
         }
 
+        async function eliminarDeCola(db, idLocal) {
+            return new Promise(res => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).delete(idLocal);
+                tx.oncomplete = res;
+            });
+        }
+
         async function sincronizarPendientes() {
             const db = await abrirDB();
             const items = await new Promise(resolve => {
@@ -318,11 +375,11 @@
                     const { data, error } = await supabase.rpc('rpc_registrar_checada', item.payload);
                     if (!error) {
                         if (data?.fecha_hora_servidor) sincronizarAnclaTiempo(data.fecha_hora_servidor);
-                        await new Promise(res => {
-                            const tx = db.transaction(STORE_NAME, 'readwrite');
-                            tx.objectStore(STORE_NAME).delete(item.idLocal);
-                            tx.oncomplete = res;
-                        });
+                        await eliminarDeCola(db, item.idLocal);
+                        restantes--;
+                    } else if (esRechazoNegocio(error.message)) {
+                        // Purgar registros rechazados por duplicado o jornada cerrada
+                        await eliminarDeCola(db, item.idLocal);
                         restantes--;
                     }
                 }
@@ -378,23 +435,52 @@
                 const parsed = raw ? JSON.parse(raw) : null;
                 if (parsed && parsed.fecha === hoyClave()) return parsed;
             } catch (_) {}
-            return { fecha: hoyClave(), eventos: {} };
+            return { fecha: hoyClave(), eventos: {}, cierre: null };
         }
 
-        function guardarEventoHoy(tipo, horaTexto) {
+        function guardarEventoHoy(tipo, horaTexto, datosCierre = null) {
             const j = obtenerJornada();
             j.eventos[tipo] = horaTexto;
+            if (tipo === 'SALIDA' && datosCierre) {
+                j.cierre = datosCierre;
+            }
             localStorage.setItem(JORNADA_KEY, JSON.stringify(j));
             renderizarProgreso();
         }
 
+        function verificarBloqueoJornadaCerrada() {
+            const jornada = obtenerJornada();
+            if (!jornada.eventos.SALIDA) return false;
+
+            document.getElementById('controles-activos').classList.add('hidden');
+            document.getElementById('vista-jornada-cerrada').classList.remove('hidden');
+
+            const primerNombre = (perfil.nombre_completo || '').split(' ')[0];
+            document.getElementById('cierre-saludo').textContent =
+                `¡Gracias${primerNombre ? `, ${primerNombre}` : ''}! Nos vemos el día de mañana, descansa.`;
+            document.getElementById('cierre-hora-salida').textContent = jornada.eventos.SALIDA;
+            document.getElementById('cierre-ubicacion').textContent = jornada.cierre?.ubicacion || 'Sucursal registrada';
+            document.getElementById('cierre-folio').textContent = jornada.cierre?.folio || '#SELLADO';
+
+            return true;
+        }
+
         function renderizarProgreso() {
             const { eventos } = obtenerJornada();
+            const select = document.getElementById('select-evento-manual');
+
             ['ENTRADA', 'SALIDA_COMIDA', 'REGRESO_COMIDA', 'SALIDA'].forEach(tipo => {
                 const el = document.getElementById(`step-${tipo}`);
+                const opt = select?.querySelector(`option[value="${tipo}"]`);
                 if (el && eventos[tipo]) {
                     el.className = 'p-2 rounded-xl bg-tikoCyan/15 text-tikoNavy font-extrabold border border-tikoCyan/40';
                     el.textContent = eventos[tipo];
+                }
+                if (opt && eventos[tipo]) {
+                    opt.disabled = true;
+                    if (!opt.textContent.includes('✓')) {
+                        opt.textContent = `${opt.textContent} ✓`;
+                    }
                 }
             });
         }
@@ -445,7 +531,6 @@
             }
 
             if (minutosExcedentes >= 15) {
-                document.getElementById('badge-minutos-extra').textContent = `+${minutosExcedentes} min`;
                 cajaExtra.classList.remove('hidden');
             } else {
                 cajaExtra.classList.add('hidden');
@@ -484,7 +569,7 @@
             const autorizadoExtra = document.getElementById('input-autorizo-extra').value.trim();
 
             if (solicitaExtra && (motivoExtra.length < 4 || autorizadoExtra.length < 2)) {
-                mostrarAlerta('Indica la actividad realizada y quién autorizó las horas extra.');
+                mostrarAlerta('Indica qué actividades realizaste y quién autorizó este tiempo.');
                 return;
             }
 
@@ -510,7 +595,7 @@
                     if (!dentroGeocerca) {
                         throw new Error(`Estás a ${Math.round(dist)} m de la sucursal (máximo permitido: ${radio} m).`);
                     }
-                    textoUbicacion = `Dentro de ${perfil.sucursal.nombre} (${Math.round(dist)} m).`;
+                    textoUbicacion = `${perfil.sucursal.nombre} (${Math.round(dist)} m)`;
                 }
 
                 const nonce = bufferToBase64url(crypto.getRandomValues(new Uint8Array(16)));
@@ -559,13 +644,18 @@
                 };
 
                 let offlineGuardado = false;
-                let sello = 'GUARDADO_LOCAL_PENDIENTE_SYNC';
+                let sello = 'OFFLINE-' + nonce.slice(0, 8).toUpperCase();
 
                 if (navigator.onLine) {
                     const { data, error } = await supabase.rpc('rpc_registrar_checada', payload);
                     if (error) {
-                        const msg = (error.message || '').toLowerCase();
-                        if (msg.includes('no autorizado') || msg.includes('dado de baja') || msg.includes('suspendida')) {
+                        if (esRechazoNegocio(error.message)) {
+                            if ((error.message || '').toLowerCase().includes('jornada cerrada')) {
+                                const horaActual = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+                                guardarEventoHoy('SALIDA', horaActual, { ubicacion: textoUbicacion, folio: '#CERRADA' });
+                                verificarBloqueoJornadaCerrada();
+                                return;
+                            }
                             throw new Error(error.message);
                         }
                         await encolarOffline(payload);
@@ -580,14 +670,26 @@
                 }
 
                 const horaCorta = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-                guardarEventoHoy(eventoSeleccionado, horaCorta);
+                const folioCorto = `#${sello.slice(0, 8).toUpperCase()}`;
+
+                guardarEventoHoy(eventoSeleccionado, horaCorta, {
+                    ubicacion: textoUbicacion,
+                    folio: folioCorto
+                });
 
                 document.getElementById('alerta-checador').classList.add('hidden');
+                await sincronizarPendientes();
+
+                if (eventoSeleccionado === 'SALIDA') {
+                    verificarBloqueoJornadaCerrada();
+                    return;
+                }
+
                 document.getElementById('comp-titulo').textContent = offlineGuardado
                     ? 'Guardado sin señal (subirá automático)'
                     : `¡En orden! ${ETIQUETAS_BOTON[eventoSeleccionado]}`;
                 document.getElementById('comp-hora').textContent = horaCorta;
-                document.getElementById('comp-ubicacion').textContent = textoUbicacion;
+                document.getElementById('comp-ubicacion').textContent = `Dentro de ${textoUbicacion}.`;
                 document.getElementById('comp-hash').textContent = `SHA-256: ${sello}`;
                 document.getElementById('tarjeta-comprobante').classList.remove('hidden');
 
@@ -596,7 +698,6 @@
                 document.getElementById('chk-solicitar-extra').checked = false;
                 document.getElementById('campos-extra-detalle').classList.add('hidden');
 
-                await sincronizarPendientes();
                 seleccionarEvento(sugerirSiguiente());
             } catch (err) {
                 mostrarAlerta(err.message || 'No se pudo completar el registro.');
@@ -660,10 +761,23 @@
             document.getElementById('btn-checar-principal').addEventListener('click', ejecutarChecada);
 
             renderizarProgreso();
-            seleccionarEvento(sugerirSiguiente());
+
+            if (!verificarBloqueoJornadaCerrada()) {
+                seleccionarEvento(sugerirSiguiente());
+            }
 
             if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+                navigator.serviceWorker.register('./sw.js').then(reg => {
+                    reg.update().catch(() => {});
+                }).catch(() => {});
+
+                let recargando = false;
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (!recargando) {
+                        recargando = true;
+                        window.location.reload();
+                    }
+                });
             }
         }
 
