@@ -63,6 +63,7 @@ function construirLibroExcel({ empresa, inicioTexto, finTexto, empleados, checad
         const minutosExtraAprobados = salidas
             .filter(s => s.estatus_hora_extra === 'AUTORIZADA')
             .reduce((acc, s) => acc + (s.minutos_excedentes || 0), 0);
+
         const horasExtraAprobadas = Number((minutosExtraAprobados / 60).toFixed(2));
 
         if (emp.esquema_nomina === 'IMSS') {
@@ -79,7 +80,7 @@ function construirLibroExcel({ empresa, inicioTexto, finTexto, empleados, checad
                 'Folios IMSS / Respaldo': foliosOficiales || 'N/A',
                 'Total Retardos': retardosCount,
                 'Minutos Retardo Acum.': minutosRetardoTotal,
-                'Horas Extra Aprobadas': horasExtraAprobados,
+                'Horas Extra Aprobadas': horasExtraAprobadas,
                 'Detalle Incidencias': notasIncidencias || 'Sin incidencias'
             });
         } else {
@@ -90,7 +91,7 @@ function construirLibroExcel({ empresa, inicioTexto, finTexto, empleados, checad
                 'Días Laborados': diasLaborados,
                 'Faltas (F)': faltas,
                 'Retardos (Cantidad)': retardosCount,
-                'Horas Extra Aprobadas': horasExtraAprobados,
+                'Horas Extra Aprobadas': horasExtraAprobadas,
                 'Observaciones': notasIncidencias || 'Sin observaciones'
             });
         }
