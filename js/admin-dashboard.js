@@ -662,7 +662,7 @@ async function iniciarAdmin() {
             turno_id: document.getElementById('emp-turno').value || null,
             token_invitacion: crypto.randomUUID(),
             invitacion_usada: false,
-            estatus: 'ACTIVO'
+            estatus: 'activo'
         });
         if (error) {
             alert(`Error al registrar colaborador: ${error.message}`);
