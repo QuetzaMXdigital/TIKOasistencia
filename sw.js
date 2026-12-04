@@ -4,7 +4,7 @@
 // Descripción: Caché offline de activos estáticos de la PWA
 // ============================================================================
 
-const CACHE_NAME = 'tiko-pwa-v5';
+const CACHE_NAME = 'tiko-pwa-v6';
 
 const RECURSOS_ESTATICOS = [
     './',

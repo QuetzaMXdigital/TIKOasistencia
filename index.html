@@ -65,8 +65,8 @@
 
         <section id="vista-sin-vincular" class="hidden bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm space-y-4">
             <img src="./assets/tiko-logo-completo.png" alt="TIKO" class="h-20 mx-auto object-contain" />
-            <h1 class="text-lg font-extrabold text-tikoNavy">Teléfono sin vincular</h1>
-            <p class="text-xs text-slate-500 leading-relaxed">
+            <h1 id="titulo-sin-vincular" class="text-lg font-extrabold text-tikoNavy">Teléfono sin vincular</h1>
+            <p id="desc-sin-vincular" class="text-xs text-slate-500 leading-relaxed">
                 Abre el enlace de invitación que te envió tu empresa por WhatsApp para activar este dispositivo.
             </p>
             <div class="pt-2 border-t border-slate-100">
@@ -256,10 +256,13 @@
         const STORE_NAME = 'cola_checadas';
         const CLOCK_ANCHOR_KEY = 'quetza_clock_anchor_v1';
         const JORNADA_KEY = 'quetza_jornada_actual_v1';
+        const PERFIL_KEY = 'quetza_perfil_operativo_v1';
+        const CREDENTIAL_KEY = 'quetza_credential_id';
 
         let credentialId = null;
         let perfil = null;
         let eventoSeleccionado = 'ENTRADA';
+        let ultimaSyncPerfilMs = 0;
 
         function bufferToBase64url(buffer) {
             const bytes = new Uint8Array(buffer);
@@ -286,6 +289,66 @@
                 msg.includes('dado de baja') ||
                 msg.includes('suspendida')
             );
+        }
+
+        function pintarCabeceraPerfil() {
+            if (!perfil) return;
+            document.getElementById('hdr-empresa').textContent = perfil.empresa_nombre || 'TIKO Asistencia';
+            document.getElementById('lbl-trabajador').textContent = perfil.nombre_completo || 'Colaborador';
+            const entrada = (perfil.turno?.hora_entrada || '09:00').slice(0, 5);
+            const salida = (perfil.turno?.hora_salida || '18:00').slice(0, 5);
+            document.getElementById('lbl-turno-info').textContent =
+                `${perfil.turno?.nombre || 'Turno'} (${entrada} - ${salida})`;
+        }
+
+        async function sincronizarPerfilOperativo(forzar = false) {
+            if (!navigator.onLine || !credentialId) return;
+            const ahora = Date.now();
+            if (!forzar && ahora - ultimaSyncPerfilMs < 30000) return;
+            ultimaSyncPerfilMs = ahora;
+
+            try {
+                const { data, error } = await supabase.rpc('rpc_obtener_perfil_operativo', {
+                    p_credential_id: credentialId
+                });
+
+                if (error || !data) return;
+
+                if (data.revocado === true) {
+                    localStorage.removeItem(CREDENTIAL_KEY);
+                    localStorage.removeItem(PERFIL_KEY);
+                    credentialId = null;
+                    perfil = null;
+                    document.getElementById('vista-checador').classList.add('hidden');
+                    document.getElementById('titulo-sin-vincular').textContent = 'Dispositivo desvinculado';
+                    document.getElementById('desc-sin-vincular').textContent =
+                        'El administrador reinició el acceso de este teléfono. Solicita tu nuevo enlace por WhatsApp.';
+                    document.getElementById('vista-sin-vincular').classList.remove('hidden');
+                    return;
+                }
+
+                perfil = {
+                    empleado_id: data.empleado_id,
+                    nombre_completo: data.nombre_completo,
+                    modalidad_trabajo: data.modalidad_trabajo,
+                    empresa_nombre: data.empresa_nombre,
+                    turno: data.turno,
+                    sucursal: data.sucursal
+                };
+
+                localStorage.setItem(PERFIL_KEY, JSON.stringify(perfil));
+                pintarCabeceraPerfil();
+
+                if (!obtenerJornada().eventos.SALIDA) {
+                    const cajaRuta = document.getElementById('caja-ruta');
+                    if (perfil.modalidad_trabajo === 'RUTA') {
+                        cajaRuta.classList.remove('hidden');
+                    } else {
+                        cajaRuta.classList.add('hidden');
+                    }
+                    seleccionarEvento(eventoSeleccionado);
+                }
+            } catch (_) {}
         }
 
         function sincronizarAnclaTiempo(serverIso) {
@@ -378,7 +441,6 @@
                         await eliminarDeCola(db, item.idLocal);
                         restantes--;
                     } else if (esRechazoNegocio(error.message)) {
-                        // Purgar registros rechazados por duplicado o jornada cerrada
                         await eliminarDeCola(db, item.idLocal);
                         restantes--;
                     }
@@ -708,9 +770,9 @@
         }
 
         function iniciar() {
-            credentialId = localStorage.getItem('quetza_credential_id');
+            credentialId = localStorage.getItem(CREDENTIAL_KEY);
             try {
-                const raw = localStorage.getItem('quetza_perfil_operativo_v1');
+                const raw = localStorage.getItem(PERFIL_KEY);
                 perfil = raw ? JSON.parse(raw) : null;
             } catch (_) {
                 perfil = null;
@@ -722,10 +784,7 @@
             }
 
             document.getElementById('vista-checador').classList.remove('hidden');
-            document.getElementById('hdr-empresa').textContent = perfil.empresa_nombre || 'TIKO Asistencia';
-            document.getElementById('lbl-trabajador').textContent = perfil.nombre_completo || 'Colaborador';
-            document.getElementById('lbl-turno-info').textContent =
-                `${perfil.turno?.nombre || 'Turno'} (${(perfil.turno?.hora_entrada || '09:00').slice(0, 5)} - ${(perfil.turno?.hora_salida || '18:00').slice(0, 5)})`;
+            pintarCabeceraPerfil();
 
             const actualizarReloj = () => {
                 const ahora = new Date();
@@ -745,6 +804,7 @@
                     badge.textContent = 'En línea';
                     badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-tikoCyan/20 text-tikoCyan border border-tikoCyan/40';
                     sincronizarPendientes();
+                    sincronizarPerfilOperativo(false);
                 } else {
                     badge.textContent = 'Offline';
                     badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-tikoOrange text-tikoNavy';
@@ -753,6 +813,12 @@
             actualizarRed();
             window.addEventListener('online', actualizarRed);
             window.addEventListener('offline', actualizarRed);
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    sincronizarPerfilOperativo(false);
+                }
+            });
 
             document.getElementById('select-evento-manual').addEventListener('change', e => seleccionarEvento(e.target.value));
             document.getElementById('chk-solicitar-extra').addEventListener('change', e => {
@@ -765,6 +831,8 @@
             if (!verificarBloqueoJornadaCerrada()) {
                 seleccionarEvento(sugerirSiguiente());
             }
+
+            sincronizarPerfilOperativo(true);
 
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('./sw.js').then(reg => {
