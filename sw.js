@@ -1,10 +1,9 @@
 // ============================================================================
 // TIKO - TU ASISTENCIA, EN ORDEN
-// Archivo: sw.js
-// Descripción: Caché offline de activos estáticos de la PWA
+// Archivo: sw.js (Caché v7 con soporte offline para parámetros URL)
 // ============================================================================
 
-const CACHE_NAME = 'tiko-pwa-v6';
+const CACHE_NAME = 'tiko-pwa-v7';
 
 const RECURSOS_ESTATICOS = [
     './',
@@ -12,10 +11,6 @@ const RECURSOS_ESTATICOS = [
     './registro.html',
     './manifest.json',
     './js/config.js',
-    './js/crypto-auth.js',
-    './js/geo-engine.js',
-    './js/offline-queue.js',
-    './js/worker-ui.js',
     './assets/tiko-mascota.png',
     './assets/tiko-logo-completo.png'
 ];
@@ -43,11 +38,31 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url);
 
-    // Las peticiones hacia Supabase o CDNs externos van directo a red
+    // No interceptar peticiones a Supabase ni métodos distintos de GET
     if (url.hostname.includes('supabase.co') || event.request.method !== 'GET') {
         return;
     }
 
+    // Páginas HTML: priorizar red para recibir mejoras al instante; si no hay señal, usar caché ignorando ?geo_ref=
+    if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
+        event.respondWith(
+            fetch(event.request)
+                .then(res => {
+                    if (res && res.status === 200) {
+                        const clone = res.clone();
+                        caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+                    }
+                    return res;
+                })
+                .catch(async () => {
+                    const coincidencia = await caches.match(event.request, { ignoreSearch: true });
+                    return coincidencia || caches.match('./index.html');
+                })
+        );
+        return;
+    }
+
+    // Recursos estáticos locales (imágenes, manifest, config.js): respuesta rápida con actualización en segundo plano
     event.respondWith(
         caches.match(event.request).then(cached => {
             const fetchPromise = fetch(event.request)

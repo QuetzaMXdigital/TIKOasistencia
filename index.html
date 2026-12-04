@@ -187,13 +187,19 @@
                     </div>
                 </div>
 
-                <div id="caja-ruta" class="hidden bg-white border border-slate-200 rounded-2xl p-4 space-y-2 shadow-sm">
-                    <label for="input-quetza-geo" class="block text-xs font-bold text-tikoNavy">
-                        Folio o referencia Quetza GEO (Personal en ruta)
-                    </label>
+                <!-- Caja condicional 3: Modo Ruta / Puente directo Quetza GEO -->
+                <div id="caja-ruta" class="hidden bg-white border-2 border-tikoCyan/40 rounded-2xl p-4 space-y-2 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="input-quetza-geo" class="block text-xs font-bold text-tikoNavy">
+                            Folio Quetza GEO (Personal en ruta)
+                        </label>
+                        <span id="badge-geo-vinculado" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            Transferido en 1 toque
+                        </span>
+                    </div>
                     <input id="input-quetza-geo" type="text" maxlength="80"
-                        placeholder="Pega el ID de tu foto Quetza GEO o punto de visita"
-                        class="w-full px-3 py-2.5 rounded-xl bg-tikoBg border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoCyan" />
+                        placeholder="Folio de tu foto Quetza GEO o punto de visita"
+                        class="w-full px-3 py-2.5 rounded-xl bg-tikoBg border border-slate-300 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-tikoCyan" />
                 </div>
 
                 <div id="alerta-checador" class="hidden rounded-xl p-3.5 text-xs font-semibold"></div>
@@ -263,6 +269,29 @@
         let perfil = null;
         let eventoSeleccionado = 'ENTRADA';
         let ultimaSyncPerfilMs = 0;
+        let tieneGeoRefUrl = false;
+
+        function capturarParametroQuetzaGeo() {
+            const params = new URLSearchParams(window.location.search);
+            const ref = (params.get('geo_ref') || params.get('folio') || '').trim().slice(0, 80);
+            if (!ref) return null;
+
+            // Limpia el parámetro de la URL para evitar reutilizar el mismo folio al recargar
+            window.history.replaceState({}, document.title, window.location.pathname);
+            return ref;
+        }
+
+        function aplicarFolioQuetzaGeo(ref) {
+            if (!ref) return;
+            tieneGeoRefUrl = true;
+            const inputGeo = document.getElementById('input-quetza-geo');
+            const cajaRuta = document.getElementById('caja-ruta');
+            const badgeGeo = document.getElementById('badge-geo-vinculado');
+
+            if (inputGeo) inputGeo.value = ref;
+            if (cajaRuta) cajaRuta.classList.remove('hidden');
+            if (badgeGeo) badgeGeo.classList.remove('hidden');
+        }
 
         function bufferToBase64url(buffer) {
             const bytes = new Uint8Array(buffer);
@@ -341,7 +370,7 @@
 
                 if (!obtenerJornada().eventos.SALIDA) {
                     const cajaRuta = document.getElementById('caja-ruta');
-                    if (perfil.modalidad_trabajo === 'RUTA') {
+                    if (perfil.modalidad_trabajo === 'RUTA' || tieneGeoRefUrl) {
                         cajaRuta.classList.remove('hidden');
                     } else {
                         cajaRuta.classList.add('hidden');
@@ -598,7 +627,7 @@
                 cajaExtra.classList.add('hidden');
             }
 
-            if (perfil.modalidad_trabajo === 'RUTA') {
+            if (perfil.modalidad_trabajo === 'RUTA' || tieneGeoRefUrl) {
                 document.getElementById('caja-ruta').classList.remove('hidden');
             }
         }
@@ -686,6 +715,8 @@
                     sig: bufferToBase64url(assertion.response.signature)
                 });
 
+                const quetzaGeoValor = document.getElementById('input-quetza-geo').value.trim() || null;
+
                 const payload = {
                     p_credential_id: credentialId,
                     p_tipo_evento: eventoSeleccionado,
@@ -701,7 +732,7 @@
                     p_longitud: gps.longitud,
                     p_precision_gps_metros: gps.precisionMetros,
                     p_dentro_geocerca: dentroGeocerca,
-                    p_quetza_geo_ref: document.getElementById('input-quetza-geo').value.trim() || null,
+                    p_quetza_geo_ref: quetzaGeoValor,
                     p_firma_webauthn: firmaWebAuthn
                 };
 
@@ -751,12 +782,18 @@
                     ? 'Guardado sin señal (subirá automático)'
                     : `¡En orden! ${ETIQUETAS_BOTON[eventoSeleccionado]}`;
                 document.getElementById('comp-hora').textContent = horaCorta;
-                document.getElementById('comp-ubicacion').textContent = `Dentro de ${textoUbicacion}.`;
+                document.getElementById('comp-ubicacion').textContent = quetzaGeoValor
+                    ? `${textoUbicacion} • Ref. Quetza GEO: ${quetzaGeoValor}`
+                    : `Dentro de ${textoUbicacion}.`;
                 document.getElementById('comp-hash').textContent = `SHA-256: ${sello}`;
                 document.getElementById('tarjeta-comprobante').classList.remove('hidden');
 
+                // Limpiar campos tras registrar
                 document.getElementById('input-nota-retardo').value = '';
                 document.getElementById('input-motivo-extra').value = '';
+                document.getElementById('input-quetza-geo').value = '';
+                document.getElementById('badge-geo-vinculado').classList.add('hidden');
+                tieneGeoRefUrl = false;
                 document.getElementById('chk-solicitar-extra').checked = false;
                 document.getElementById('campos-extra-detalle').classList.add('hidden');
 
@@ -770,6 +807,8 @@
         }
 
         function iniciar() {
+            const geoRefInicial = capturarParametroQuetzaGeo();
+
             credentialId = localStorage.getItem(CREDENTIAL_KEY);
             try {
                 const raw = localStorage.getItem(PERFIL_KEY);
@@ -785,6 +824,10 @@
 
             document.getElementById('vista-checador').classList.remove('hidden');
             pintarCabeceraPerfil();
+
+            if (geoRefInicial) {
+                aplicarFolioQuetzaGeo(geoRefInicial);
+            }
 
             const actualizarReloj = () => {
                 const ahora = new Date();
