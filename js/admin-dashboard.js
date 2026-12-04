@@ -496,13 +496,26 @@ async function cargarChecadasHoy() {
 }
 
 async function cargarEmpleados() {
-    const { data } = await supabase
-        .from('empleados')
-        .select('*, turnos(nombre), sucursales(nombre)')
-        .eq('empresa_id', empresaActual.id)
-        .order('nombre_completo', { ascending: true });
+    const [resEmp, resCreds] = await Promise.all([
+        supabase
+            .from('empleados')
+            .select('*, turnos(nombre), sucursales(nombre)')
+            .eq('empresa_id', empresaActual.id)
+            .is('eliminado_en', null)
+            .order('nombre_completo', { ascending: true }),
+        supabase
+            .from('credenciales_webauthn')
+            .select('*')
+    ]);
 
-    empleadosLista = data || [];
+    empleadosLista = resEmp.data || [];
+    const credencialesLista = resCreds.data || [];
+
+    const empleadosConDispositivoActivo = new Set(
+        credencialesLista
+            .filter(c => c.activo !== false && c.activa !== false && !c.revocado && !c.revocado_en)
+            .map(c => c.empleado_id)
+    );
 
     const selInc = document.getElementById('inc-empleado');
     if (selInc) {
@@ -519,9 +532,9 @@ async function cargarEmpleados() {
     }
 
     contenedor.innerHTML = empleadosLista.map(emp => {
-        const linkRegistro = `${window.location.origin}/registro.html?token=${emp.token_vinculacion}`;
+        const linkRegistro = `${window.location.origin}/registro.html?token=${emp.token_invitacion}`;
         const waTexto = encodeURIComponent(`Hola ${emp.nombre_completo}, activa tu checador TIKO en este enlace: ${linkRegistro}`);
-        const vinculado = Boolean(emp.credential_id);
+        const vinculado = empleadosConDispositivoActivo.has(emp.id) || Boolean(emp.invitacion_usada);
 
         return `
             <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
@@ -552,16 +565,15 @@ async function cargarEmpleados() {
 }
 
 window.tikoResetDispositivo = async function (empleadoId) {
-    const nuevoToken = crypto.randomUUID();
-    const { error } = await supabase
-        .from('empleados')
-        .update({ credential_id: null, token_vinculacion: nuevoToken })
-        .eq('id', empleadoId);
+    const { error } = await supabase.rpc('rpc_reiniciar_dispositivo_empleado', {
+        p_empleado_id: empleadoId
+    });
 
     if (error) {
-        alert(`Error: ${error.message}`);
+        alert(`Error al reiniciar dispositivo: ${error.message}`);
         return;
     }
+
     await cargarEmpleados();
 };
 
@@ -648,7 +660,9 @@ async function iniciarAdmin() {
             modalidad_trabajo: document.getElementById('emp-modalidad').value,
             sucursal_id: document.getElementById('emp-sucursal').value || null,
             turno_id: document.getElementById('emp-turno').value || null,
-            token_vinculacion: crypto.randomUUID()
+            token_invitacion: crypto.randomUUID(),
+            invitacion_usada: false,
+            estatus: 'ACTIVO'
         });
         if (error) {
             alert(`Error al registrar colaborador: ${error.message}`);
