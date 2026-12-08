@@ -517,9 +517,11 @@ async function cargarEmpleados() {
             .map(c => c.empleado_id)
     );
 
+    const activosLista = empleadosLista.filter(e => e.estatus !== 'baja');
+
     const selInc = document.getElementById('inc-empleado');
     if (selInc) {
-        selInc.innerHTML = empleadosLista.map(e => `<option value="${e.id}">${e.nombre_completo}</option>`).join('');
+        selInc.innerHTML = activosLista.map(e => `<option value="${e.id}">${e.nombre_completo}</option>`).join('');
     }
 
     const contenedor = document.getElementById('lista-empleados');
@@ -532,18 +534,47 @@ async function cargarEmpleados() {
     }
 
     contenedor.innerHTML = empleadosLista.map(emp => {
+        const esBaja = emp.estatus === 'baja';
         const linkRegistro = `${window.location.origin}/registro.html?token=${emp.token_invitacion}`;
         const waTexto = encodeURIComponent(`Hola ${emp.nombre_completo}, activa tu checador TIKO en este enlace: ${linkRegistro}`);
         const vinculado = empleadosConDispositivoActivo.has(emp.id) || Boolean(emp.invitacion_usada);
 
+        let diasRestantesPurga = 31;
+        if (esBaja && emp.fecha_baja) {
+            const diasPasados = Math.floor((Date.now() - new Date(emp.fecha_baja).getTime()) / 86400000);
+            diasRestantesPurga = Math.max(0, 31 - diasPasados);
+        }
+
+        const badgeEstado = esBaja
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800">Baja • Purga en ${diasRestantesPurga}d</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${vinculado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                   ${vinculado ? 'Teléfono activo' : 'Pendiente vincular'}
+               </span>`;
+
+        const accionesHtml = esBaja
+            ? `<button type="button" onclick="window.tikoCambiarEstatus('${emp.id}', 'activo')"
+                   class="px-3 py-1.5 rounded-xl border border-tikoCyan bg-sky-50 hover:bg-sky-100 text-tikoNavy text-xs font-extrabold">
+                   Reactivar colaborador
+               </button>`
+            : `<a href="https://wa.me/52${(emp.telefono || '').replace(/\D/g, '')}?text=${waTexto}" target="_blank" rel="noopener"
+                   class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
+                   Enviar WhatsApp
+               </a>
+               <button type="button" onclick="window.tikoResetDispositivo('${emp.id}')"
+                   class="px-3 py-1.5 rounded-xl border border-slate-300 bg-tikoBg hover:bg-slate-200/70 text-tikoNavy text-xs font-bold">
+                   Cambiar teléfono
+               </button>
+               <button type="button" onclick="window.tikoCambiarEstatus('${emp.id}', 'baja')"
+                   class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
+                   Dar de baja
+               </button>`;
+
         return `
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="bg-white border ${esBaja ? 'border-rose-200/80 opacity-85' : 'border-slate-200'} rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                 <div class="space-y-0.5">
-                    <div class="flex items-center gap-2">
-                        <span class="text-sm font-black text-tikoNavy">${emp.nombre_completo}</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${vinculado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                            ${vinculado ? 'Teléfono activo' : 'Pendiente vincular'}
-                        </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-black ${esBaja ? 'text-slate-500 line-through' : 'text-tikoNavy'}">${emp.nombre_completo}</span>
+                        ${badgeEstado}
                     </div>
                     <p class="text-xs text-slate-500">
                         ${emp.esquema_nomina} • ${emp.modalidad_trabajo === 'RUTA' ? 'Ruta' : (emp.sucursales?.nombre || 'Sucursal')} • ${emp.turnos?.nombre || 'Turno'}
@@ -551,14 +582,7 @@ async function cargarEmpleados() {
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <a href="https://wa.me/52${(emp.telefono || '').replace(/\D/g, '')}?text=${waTexto}" target="_blank" rel="noopener"
-                        class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
-                        Enviar WhatsApp
-                    </a>
-                    <button type="button" onclick="window.tikoResetDispositivo('${emp.id}')"
-                        class="px-3 py-1.5 rounded-xl border border-slate-300 bg-tikoBg hover:bg-slate-200/70 text-tikoNavy text-xs font-bold">
-                        Cambiar teléfono
-                    </button>
+                    ${accionesHtml}
                 </div>
             </div>`;
     }).join('');
@@ -571,6 +595,29 @@ window.tikoResetDispositivo = async function (empleadoId) {
 
     if (error) {
         alert(`Error al reiniciar dispositivo: ${error.message}`);
+        return;
+    }
+
+    await cargarEmpleados();
+};
+
+window.tikoCambiarEstatus = async function (empleadoId, nuevoEstatus) {
+    const emp = empleadosLista.find(e => e.id === empleadoId);
+    const nombre = emp ? emp.nombre_completo : 'este colaborador';
+
+    const mensaje = nuevoEstatus === 'baja'
+        ? `¿Dar de baja a ${nombre}?\n\nSe desvinculará su teléfono de inmediato y sus datos se purgarán definitivamente en 31 días.`
+        : `¿Reactivar a ${nombre}?\n\nSe cancelará la purga de 31 días y se generará un enlace nuevo para vincular su teléfono.`;
+
+    if (!confirm(mensaje)) return;
+
+    const { error } = await supabase.rpc('rpc_cambiar_estatus_empleado', {
+        p_empleado_id: empleadoId,
+        p_nuevo_estatus: nuevoEstatus
+    });
+
+    if (error) {
+        alert(`Error al actualizar estatus: ${error.message}`);
         return;
     }
 
