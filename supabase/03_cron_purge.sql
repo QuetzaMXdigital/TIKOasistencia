@@ -5,10 +5,10 @@
 --              colaboradores dados de baja (pg_cron).
 -- ============================================================================
 
--- 1. Habilitar extensión de tareas programadas en Supabase
-CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA extensions;
+-- 1. Habilitar extensión pg_cron en su esquema nativo de Supabase
+CREATE EXTENSION IF NOT EXISTS pg_cron;
 
--- 2. Función de limpieza en orden de llaves foráneas
+-- 2. Función de limpieza segura en orden de llaves foráneas
 CREATE OR REPLACE FUNCTION public.purgar_cuentas_vencidas_31d()
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -39,7 +39,7 @@ BEGIN
     );
 
     -- B) Identificar colaboradores dados de baja o eliminados hace más de 31 días
-    --    (incluye también a todos los colaboradores pertenecientes a empresas vencidas)
+    --    (Nunca toca registros con estatus = 'activo' y eliminado_en IS NULL)
     SELECT COALESCE(array_agg(emp.id), '{}')
     INTO v_empleados_ids
     FROM empleados emp
@@ -49,23 +49,31 @@ BEGIN
 
     -- 1. Purgar huellas biométricas (credenciales_webauthn)
     IF array_length(v_empleados_ids, 1) IS NOT NULL THEN
-        DELETE FROM credenciales_webauthn
-        WHERE empleado_id = ANY(v_empleados_ids);
-        GET DIAGNOSTICS v_del_credenciales = ROW_COUNT;
+        IF to_regclass('public.credenciales_webauthn') IS NOT NULL THEN
+            DELETE FROM credenciales_webauthn
+            WHERE empleado_id = ANY(v_empleados_ids);
+            GET DIAGNOSTICS v_del_credenciales = ROW_COUNT;
+        END IF;
 
-        -- 2. Purgar incidencias y ajustes
-        DELETE FROM incidencias_y_ajustes
-        WHERE empleado_id = ANY(v_empleados_ids)
-           OR empresa_id = ANY(v_empresas_ids);
-        GET DIAGNOSTICS v_del_incidencias = ROW_COUNT;
+        -- 2. Purgar incidencias (soporta incidencias_y_ajustes o incidencias)
+        IF to_regclass('public.incidencias_y_ajustes') IS NOT NULL THEN
+            DELETE FROM incidencias_y_ajustes
+            WHERE empleado_id = ANY(v_empleados_ids);
+            GET DIAGNOSTICS v_del_incidencias = ROW_COUNT;
+        ELSIF to_regclass('public.incidencias') IS NOT NULL THEN
+            DELETE FROM incidencias
+            WHERE empleado_id = ANY(v_empleados_ids);
+            GET DIAGNOSTICS v_del_incidencias = ROW_COUNT;
+        END IF;
 
         -- 3. Purgar registros de asistencia
-        DELETE FROM checadas
-        WHERE empleado_id = ANY(v_empleados_ids)
-           OR empresa_id = ANY(v_empresas_ids);
-        GET DIAGNOSTICS v_del_checadas = ROW_COUNT;
+        IF to_regclass('public.checadas') IS NOT NULL THEN
+            DELETE FROM checadas
+            WHERE empleado_id = ANY(v_empleados_ids);
+            GET DIAGNOSTICS v_del_checadas = ROW_COUNT;
+        END IF;
 
-        -- 4. Purgar fichas de colaboradores
+        -- 4. Purgar fichas de colaboradores vencidos
         DELETE FROM empleados
         WHERE id = ANY(v_empleados_ids);
         GET DIAGNOSTICS v_del_empleados = ROW_COUNT;
@@ -91,15 +99,16 @@ BEGIN
 END;
 $func$;
 
--- Restringir ejecución directa solo a roles internos de servidor
 REVOKE ALL ON FUNCTION public.purgar_cuentas_vencidas_31d() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.purgar_cuentas_vencidas_31d() TO postgres, service_role;
 
 -- 3. Programar ejecución diaria a las 03:30 UTC (09:30 PM hora centro de México)
-SELECT cron.unschedule('tiko-purga-31-dias')
-WHERE EXISTS (
-    SELECT 1 FROM cron.job WHERE jobname = 'tiko-purga-31-dias'
-);
+DO $do$
+BEGIN
+    PERFORM cron.unschedule('tiko-purga-31-dias');
+EXCEPTION WHEN OTHERS THEN
+    NULL;
+END $do$;
 
 SELECT cron.schedule(
     'tiko-purga-31-dias',
