@@ -495,6 +495,48 @@ async function cargarChecadasHoy() {
     }).join('');
 }
 
+function mostrarAlertaEquipo(texto, esError = false) {
+    const el = document.getElementById('alerta-equipo');
+    if (!el) return;
+    el.textContent = texto;
+    el.className = esError
+        ? 'rounded-2xl p-3.5 text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700'
+        : 'rounded-2xl p-3.5 text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800';
+    el.classList.remove('hidden');
+    setTimeout(() => el.classList.add('hidden'), 5000);
+}
+
+function limpiarFormularioEmpleado() {
+    const form = document.getElementById('form-nuevo-empleado');
+    if (form) form.reset();
+    document.getElementById('emp-id').value = '';
+    document.getElementById('emp-form-titulo').textContent = 'Registrar nuevo colaborador';
+    document.getElementById('emp-form-subtitulo').classList.add('hidden');
+    document.getElementById('btn-cancelar-empleado').classList.add('hidden');
+    document.getElementById('btn-guardar-empleado').textContent = '+ Agregar colaborador';
+}
+
+window.tikoEditarEmpleado = function (empleadoId) {
+    const emp = empleadosLista.find(e => e.id === empleadoId);
+    if (!emp) return;
+
+    document.getElementById('emp-id').value = emp.id;
+    document.getElementById('emp-nombre').value = emp.nombre_completo || '';
+    document.getElementById('emp-telefono').value = emp.telefono || '';
+    document.getElementById('emp-esquema').value = emp.esquema_nomina || 'IMSS';
+    document.getElementById('emp-modalidad').value = emp.modalidad_trabajo === 'RUTA' ? 'RUTA' : 'FIJO';
+    if (emp.sucursal_id) document.getElementById('emp-sucursal').value = emp.sucursal_id;
+    if (emp.turno_id) document.getElementById('emp-turno').value = emp.turno_id;
+
+    document.getElementById('emp-form-titulo').textContent = `Editando colaborador: ${emp.nombre_completo}`;
+    document.getElementById('emp-form-subtitulo').classList.remove('hidden');
+    document.getElementById('btn-cancelar-empleado').classList.remove('hidden');
+    document.getElementById('btn-guardar-empleado').textContent = 'Guardar cambios';
+
+    document.getElementById('form-nuevo-empleado').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('emp-nombre').focus();
+};
+
 async function cargarEmpleados() {
     const [resEmp, resCreds] = await Promise.all([
         supabase
@@ -551,12 +593,20 @@ async function cargarEmpleados() {
                    ${vinculado ? 'Teléfono activo' : 'Pendiente vincular'}
                </span>`;
 
+        const badgeModalidad = emp.modalidad_trabajo === 'RUTA'
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-tikoNavy">Ruta • Quetza GEO</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">${emp.sucursales?.nombre || 'Sucursal'}</span>`;
+
         const accionesHtml = esBaja
             ? `<button type="button" onclick="window.tikoCambiarEstatus('${emp.id}', 'activo')"
                    class="px-3 py-1.5 rounded-xl border border-tikoCyan bg-sky-50 hover:bg-sky-100 text-tikoNavy text-xs font-extrabold">
                    Reactivar colaborador
                </button>`
-            : `<a href="https://wa.me/52${(emp.telefono || '').replace(/\D/g, '')}?text=${waTexto}" target="_blank" rel="noopener"
+            : `<button type="button" onclick="window.tikoEditarEmpleado('${emp.id}')"
+                   class="px-3 py-1.5 rounded-xl border border-tikoCyan/60 bg-sky-50 hover:bg-sky-100 text-tikoNavy text-xs font-extrabold">
+                   Editar
+               </button>
+               <a href="https://wa.me/52${(emp.telefono || '').replace(/\D/g, '')}?text=${waTexto}" target="_blank" rel="noopener"
                    class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
                    Enviar WhatsApp
                </a>
@@ -571,13 +621,14 @@ async function cargarEmpleados() {
 
         return `
             <div class="bg-white border ${esBaja ? 'border-rose-200/80 opacity-85' : 'border-slate-200'} rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                <div class="space-y-0.5">
+                <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-sm font-black ${esBaja ? 'text-slate-500 line-through' : 'text-tikoNavy'}">${emp.nombre_completo}</span>
                         ${badgeEstado}
+                        ${badgeModalidad}
                     </div>
                     <p class="text-xs text-slate-500">
-                        ${emp.esquema_nomina} • ${emp.modalidad_trabajo === 'RUTA' ? 'Ruta' : (emp.sucursales?.nombre || 'Sucursal')} • ${emp.turnos?.nombre || 'Turno'}
+                        ${emp.esquema_nomina} • ${emp.turnos?.nombre || 'Sin turno'} • Tel: ${emp.telefono || '-'}
                     </p>
                 </div>
 
@@ -587,7 +638,6 @@ async function cargarEmpleados() {
             </div>`;
     }).join('');
 }
-
 window.tikoResetDispositivo = async function (empleadoId) {
     const { error } = await supabase.rpc('rpc_reiniciar_dispositivo_empleado', {
         p_empleado_id: empleadoId
@@ -697,26 +747,54 @@ async function iniciarAdmin() {
 
     document.getElementById('btn-refrescar-hoy')?.addEventListener('click', cargarChecadasHoy);
 
+document.getElementById('btn-cancelar-empleado')?.addEventListener('click', limpiarFormularioEmpleado);
+
     document.getElementById('form-nuevo-empleado')?.addEventListener('submit', async e => {
         e.preventDefault();
-        const { error } = await supabase.from('empleados').insert({
-            empresa_id: empresaActual.id,
+        const empId = document.getElementById('emp-id').value.trim();
+
+        const datosEmpleado = {
             nombre_completo: document.getElementById('emp-nombre').value.trim(),
             telefono: document.getElementById('emp-telefono').value.trim(),
             esquema_nomina: document.getElementById('emp-esquema').value,
             modalidad_trabajo: document.getElementById('emp-modalidad').value,
             sucursal_id: document.getElementById('emp-sucursal').value || null,
-            turno_id: document.getElementById('emp-turno').value || null,
+            turno_id: document.getElementById('emp-turno').value || null
+        };
+
+        if (empId) {
+            const { error } = await supabase
+                .from('empleados')
+                .update(datosEmpleado)
+                .eq('id', empId);
+
+            if (error) {
+                mostrarAlertaEquipo(`Error al actualizar colaborador: ${error.message}`, true);
+                return;
+            }
+
+            limpiarFormularioEmpleado();
+            await cargarEmpleados();
+            mostrarAlertaEquipo('Datos del colaborador actualizados. Su teléfono reflejará el cambio automáticamente.');
+            return;
+        }
+
+        const { error } = await supabase.from('empleados').insert({
+            ...datosEmpleado,
+            empresa_id: empresaActual.id,
             token_invitacion: crypto.randomUUID(),
             invitacion_usada: false,
             estatus: 'activo'
         });
+
         if (error) {
-            alert(`Error al registrar colaborador: ${error.message}`);
+            mostrarAlertaEquipo(`Error al registrar colaborador: ${error.message}`, true);
             return;
         }
-        e.target.reset();
+
+        limpiarFormularioEmpleado();
         await cargarEmpleados();
+        mostrarAlertaEquipo('Colaborador registrado correctamente.');
     });
 
     document.getElementById('form-incidencia')?.addEventListener('submit', async e => {
