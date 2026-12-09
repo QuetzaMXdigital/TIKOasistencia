@@ -3,7 +3,7 @@
 // Archivo: sw.js (Caché v7 con soporte offline para parámetros URL)
 // ============================================================================
 
-const CACHE_NAME = 'tiko-pwa-v7';
+const CACHE_NAME = 'tiko-pwa-v8';
 
 const RECURSOS_ESTATICOS = [
     './',
