@@ -360,86 +360,85 @@ async function guardarTurno(e) {
 // 5. HORAS EXTRA PENDIENTES
 // ============================================================================
 async function cargarHorasExtra() {
-    const { data } = await supabase
+    const contenedor = document.getElementById('lista-horas-extra');
+    if (!contenedor) return;
+
+    const { data, error } = await supabase
         .from('checadas')
-        .select('*, empleados(nombre_completo)')
+        .select('id, empleado_id, fecha_hora_servidor, minutos_excedentes, estatus_hora_extra, motivo_hora_extra, autorizado_por, empleados(nombre_completo)')
         .eq('empresa_id', empresaActual.id)
-        .eq('estatus_hora_extra', 'PENDIENTE_VALIDACION')
+        .in('estatus_hora_extra', ['PENDIENTE_VALIDACION', 'PENDIENTE'])
         .order('fecha_hora_servidor', { ascending: false });
 
-    horasExtraPendientes = data || [];
-    renderizarHorasExtra();
-}
-
-function renderizarHorasExtra() {
-    const badgeTab = document.getElementById('badge-tab-extras');
-    if (horasExtraPendientes.length > 0) {
-        badgeTab.textContent = horasExtraPendientes.length;
-        badgeTab.classList.remove('hidden');
-    } else {
-        badgeTab.classList.add('hidden');
+    if (error) {
+        contenedor.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-700">Error al cargar horas extra: ${error.message}</div>`;
+        return;
     }
 
-    const contenedor = document.getElementById('lista-horas-extra');
-    if (horasExtraPendientes.length === 0) {
+    const pendientes = data || [];
+    if (pendientes.length === 0) {
         contenedor.innerHTML = `
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-2">
-                <p class="text-sm font-bold text-tikoNavy">Sin tiempo adicional pendiente de autorización</p>
-                <p class="text-xs text-slate-400">Cuando un colaborador registre actividades fuera de turno, aparecerá aquí.</p>
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-400">
+                No hay solicitudes de tiempo adicional pendientes por validar.
             </div>`;
         return;
     }
 
-    contenedor.innerHTML = horasExtraPendientes.map(reg => {
-        const textoTiempo = formatearHorasYMinutos(reg.minutos_excedentes);
-        const fecha = new Date(reg.fecha_hora_servidor).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
-        const nombre = reg.empleados?.nombre_completo || 'Este trabajador';
+    contenedor.innerHTML = pendientes.map(item => {
+        const fechaTexto = new Date(item.fecha_hora_servidor).toLocaleString('es-MX', {
+            day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+        });
+        const mins = Number(item.minutos_excedentes || 0);
+        const horasTexto = mins >= 60
+            ? `${Math.floor(mins / 60)}h ${mins % 60}m (${mins} min)`
+            : `${mins} min`;
 
         return `
-            <div class="bg-white border-2 border-tikoCyan/40 rounded-2xl p-4 shadow-xs space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="text-sm font-black text-tikoNavy">${nombre}</span>
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-tikoOrange/20 text-amber-900">
-                            ${textoTiempo}
-                        </span>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-black text-tikoNavy">${item.empleados?.nombre_completo || 'Colaborador'}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 text-tikoNavy">+${horasTexto}</span>
+                        <span class="text-[11px] text-slate-400">${fechaTexto}</span>
                     </div>
-                    <span class="text-xs font-semibold text-slate-400">${fecha}</span>
+                    <p class="text-xs text-slate-700"><strong>Actividad:</strong> ${item.motivo_hora_extra || 'Sin descripción'}</p>
+                    <p class="text-xs text-slate-500"><strong>Autorizó:</strong> ${item.autorizado_por || 'No especificado'}</p>
                 </div>
 
-                <p class="text-xs font-bold text-tikoNavy bg-tikoBg p-2.5 rounded-xl border border-slate-200/70">
-                    ${nombre} cuenta con <strong>${textoTiempo}</strong> adicionales. ¿Es correcto y se suman a las horas extras?
-                </p>
-
-                <div class="text-xs text-slate-700 space-y-1">
-                    <p><strong>Actividades realizadas:</strong> ${reg.motivo_hora_extra || 'No especificadas'}</p>
-                    <p><strong>Autorizó en sitio:</strong> ${reg.autorizado_por || 'No indicado'}</p>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-1">
-                    <button onclick="window.tikoResolverExtra('${reg.id}', 'RECHAZADA')"
-                        class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold">
-                        No procede (Rechazar)
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.tikoResolverHoraExtra('${item.id}', true, this)"
+                        class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">
+                        Sumar horas extra
                     </button>
-                    <button onclick="window.tikoResolverExtra('${reg.id}', 'AUTORIZADA')"
-                        class="px-4 py-2 rounded-xl bg-tikoCyan hover:brightness-105 text-tikoNavy text-xs font-black shadow-sm">
-                        Sí, sumar a horas extra
+                    <button type="button" onclick="window.tikoResolverHoraExtra('${item.id}', false, this)"
+                        class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+                        No proceder
                     </button>
                 </div>
             </div>`;
     }).join('');
 }
 
-window.tikoResolverExtra = async function (checadaId, nuevoEstatus) {
-    const { error } = await supabase
-        .from('checadas')
-        .update({ estatus_hora_extra: nuevoEstatus })
-        .eq('id', checadaId);
+window.tikoResolverHoraExtra = async function (checadaId, aprobar, btnEl) {
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.classList.add('opacity-60');
+    }
+
+    const { error } = await supabase.rpc('rpc_resolver_hora_extra', {
+        p_checada_id: checadaId,
+        p_aprobar: Boolean(aprobar)
+    });
 
     if (error) {
-        alert(`Error al actualizar: ${error.message}`);
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.classList.remove('opacity-60');
+        }
+        alert(`Error al procesar solicitud: ${error.message}`);
         return;
     }
+
     await cargarHorasExtra();
 };
 
